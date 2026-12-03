@@ -4,7 +4,7 @@
  * 모두 인스턴스로 그려 그리기 호출을 몇 번으로 묶고, 좁은 화면에서는 수를 줄인다.
  */
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from '../../../../scripts/scene';
+import { clamp, lerp, smooth } from '../../scripts/scene';
 import type { Layout } from './ring';
 import { mulberry, type Palette } from './util';
 

@@ -8,7 +8,7 @@
  * 바닥에 붙은 납작한 면들이라 깊이 다툼이 나지 않게 조금씩 띄우고 깊이 기록을 끈다.
  */
 import * as THREE from 'three';
-import { smooth } from '../../../../scripts/scene';
+import { smooth } from '../../scripts/scene';
 import { RING_R, type Layout } from './ring';
 import { mulberry, type Palette } from './util';
 

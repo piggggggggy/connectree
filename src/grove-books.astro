@@ -9,14 +9,14 @@
 // IntroGate는 v13·v14와 함께 쓰므로 이 셋은 속성으로 켠다(주지 않으면 전과 같다).
 // 숲의 모습도 park이 다듬은 것을 받았다: 시즌 나무의 배색과 줄기 결, 배경 나무와 풀밭 바닥, 날리는 잎, 위에서 본 숲의 윤곽선과 세로 화면 구도.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-import '../../styles/tokens.css';
+import './styles/tokens.css';
 import './styles/grove-library/forest.css';
 import './styles/grove-books/books.css';
 import GroveBooks from './components/grove-books/GroveBooks.astro';
 import TopMenu from './components/grove-books/TopMenu.astro';
 import VineNav from './components/grove-books/VineNav.astro';
 import IntroGate from './components/intro/IntroGate.astro';
-import { introCopy as parkIntro } from '../park/content/intro-copy';
+import { introCopy as parkIntro } from './content/intro-copy-forest';
 
 // 출품 페이지(src/pages/index.astro)가 이 파일을 그대로 불러 쓴다. 그때는 제목과 소개 글을 넘겨받는다(주지 않으면 프로토타입의 제목이다)
 interface Props {

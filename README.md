@@ -20,19 +20,18 @@ npm run check    # 타입 검사
 
 ```
 src/
-  pages/index.astro                 페이지 (라우트는 이것 하나)
-  prototypes/kim/grove-books.astro  화면 전체: 인트로, 숲, 메뉴, 덩굴 내비
-  prototypes/kim/scenes/grove-books 3D 숲 장면 (three.js)
-  prototypes/kim/scripts            인트로, 펼친 책, 책 격자, 메뉴
-  prototypes/kim/content            시즌 기록, 인트로 문장, 라이선스 글
-  prototypes/kim/assets             시즌 나무 모델과 잎 그림
-  prototypes/park                   Contact 글과 그림, 인트로 문장
-  data/seasons.ts                   실제 모임 기록 (docs/seasons.md)
-public/covers/                      책 표지
-docs/                               시즌 기록, 외부 자료 출처
+  pages/index.astro       페이지 (라우트는 이것 하나)
+  grove-books.astro       화면 전체: 인트로, 숲, 메뉴, 덩굴 내비
+  components/             인트로, 숲 화면, 메뉴, 덩굴 내비
+  scenes/grove-books/     3D 숲 장면 (three.js)
+  scripts/                인트로, 펼친 책, 책 격자, 메뉴
+  content/                시즌 기록, 인트로 문장, Contact와 License 글
+  assets/                 시즌 나무 모델과 잎 그림, Contact 그림
+  data/seasons.ts         실제 모임 기록 (docs/seasons.md)
+  styles/                 색과 간격 토큰, 화면 스타일
+public/covers/            책 표지
+docs/                     시즌 기록, 외부 자료 출처
 ```
-
-폴더 이름의 `prototypes/kim`, `prototypes/park`은 작업하던 저장소의 사람별 폴더를 그대로 옮긴 것입니다.
 
 ## 기술
 

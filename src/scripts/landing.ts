@@ -4,7 +4,7 @@
  * 3D 장면(perch)과 페이지의 순서 띠(BookRail)가 같은 식을 써야 책이 놓이는 순간과
  * 띠의 표지가 선명해지는 순간이 맞는다. 페이지가 three.js를 끌어오지 않도록 여기에 따로 둔다.
  */
-import { range } from '../../../scripts/scene';
+import { range } from './scene';
 
 /** 시즌 구간 안의 진행 t(0~1)에서 책이 놓인 정도. 나무가 먼저 자라고 그 뒤에 책이 내려온다 */
 export const landingAt = (t: number) => range(t, 0.58, 0.93);

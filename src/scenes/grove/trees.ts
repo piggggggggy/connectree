@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { Tree, TreePreset } from '@dgreenheck/ez-tree';
-import { lerp, range, smooth } from '../../../../scripts/scene';
+import { lerp, range, smooth } from '../../scripts/scene';
 import { CHARACTERS, colorLeaves } from './character';
 import type { Layout } from './ring';
 

@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Tree } from '@dgreenheck/ez-tree';
-import { lerp, smooth } from '../../../../scripts/scene';
+import { lerp, smooth } from '../../scripts/scene';
 import type { Palette } from './util';
 
 interface Mood {

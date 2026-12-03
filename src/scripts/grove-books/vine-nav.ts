@@ -5,7 +5,7 @@
  *
  * 덩굴 진행 내비 — 힉스필드 시안 18 「다크 모드 반딧불」을 옮긴 것.
  *
- * v15(kim/scenes/grove-books, 「책만 남긴 숲」)의 오른쪽 시즌 점(#dots)을 대신한다. 시즌만이 아니라 페이지 전체 흐름을
+ * v15(scenes/grove-books, 「책만 남긴 숲」)의 오른쪽 시즌 점(#dots)을 대신한다. 시즌만이 아니라 페이지 전체 흐름을
  * 숲 입구(0) → 시즌 1~10(1~10) → 위에서 본 숲(11) → 함께 읽은 책(12), 열세 지점으로 보여 주고,
  * 스크롤한 만큼 덩굴이 아래에서 위로 감겨 오른다. 지점은 반딧불처럼 켜진다.
  *
@@ -24,8 +24,8 @@
  *   켜지고 나는 움직임은 CSS 전환·애니메이션이 맡고, 스크립트는 처음에 자리만 그려 둔다.
  *   반딧불 끌림과 테두리 빛은 루프 없이 마우스가 움직인 프레임에만 고친다(움직이는 것은 transform과 opacity뿐).
  *
- * 합칠 때: kim의 v15에는 이 내비의 예전 판(잎·반딧불이 없는 것)이 kim/components/grove-books/VineNav.astro와
- * kim/scripts/grove-books/vine-nav.ts로 복사되어 있다. 이 판의 잎·반딧불을 그쪽에 옮기면 된다.
+ * 합칠 때: kim의 v15에는 이 내비의 예전 판(잎·반딧불이 없는 것)이 components/grove-books/VineNav.astro와
+ * scripts/grove-books/vine-nav.ts로 복사되어 있다. 이 판의 잎·반딧불을 그쪽에 옮기면 된다.
  * 이동은 go(i)와 jumpTo()를 직접 부르면 된다.
  */
 
@@ -56,7 +56,7 @@ function syncTimeline() {
   T_RISE = T_LAST + 40;
 }
 /** 책 격자 구역(#lib) 안에서 책이 다 떠오르는 길이, 종이 덮개가 반쯤 덮여 숲이 책 격자로 바뀌는 길이(화면 높이의 %).
- *  kim/scripts/grove-books/book-grid.js의 CONFIG.emerge(0.7)와, 덮개 0.5가 되는 자리(kim의 바로 가기 버튼이 숨는 때) */
+ *  scripts/grove-books/book-grid.js의 CONFIG.emerge(0.7)와, 덮개 0.5가 되는 자리(kim의 바로 가기 버튼이 숨는 때) */
 const LIB_EMERGE = 70;
 const LIB_ENTER = 14;
 

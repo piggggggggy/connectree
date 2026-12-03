@@ -10,18 +10,17 @@
  * 주소는 바뀌지 않는다. 페이지를 새로 만들지 않는 까닭: 출품 규칙상 페이지는 한 장이어야 한다(AGENTS.md).
  * <dialog>의 showModal()은 쓰지 않는다. 맨 위 층으로 올라가서 메뉴 버튼이 그 밑에 깔리기 때문이다.
  * 대신 화면에 붙은 판을 쓰고, 열려 있는 동안 뒤의 화면에 inert를 건다(scripts/grove-books/menu.js).
- * 내용은 content/licenses.ts 와 park의 content/contact.ts 에 있다.
+ * 내용은 content/licenses.ts 와 content/contact.ts 에 있다.
  *
- * Contact 덮개는 park이 만든 것이다(park/components/grove-books/TopMenu.astro). 글과 그림은 복사하지 않고 park 폴더의 것을 불러 쓰고,
- * 마크업과 CSS(.ct__*)만 이 파일로 옮겼다. 글이나 그림을 고치려면 park에게 말한다.
+ * Contact 덮개의 글은 content/contact.ts 에, 그림은 assets/contact/ 에 있다.
  * About은 뺐다: 모임 소개와 만든 사람은 Contact에 있고, 나머지는 숲 화면의 문장과 겹쳤다.
  */
 import { Image } from 'astro:assets';
-import teamPhoto from '../../../park/assets/contact/team.png';
-import faceLeaf from '../../../park/assets/contact/leaf.png';
-import faceRed from '../../../park/assets/contact/red.png';
-import faceSamuel from '../../../park/assets/contact/samuel.png';
-import { contact } from '../../../park/content/contact';
+import teamPhoto from '../../assets/contact/team.png';
+import faceLeaf from '../../assets/contact/leaf.png';
+import faceRed from '../../assets/contact/red.png';
+import faceSamuel from '../../assets/contact/samuel.png';
+import { contact } from '../../content/contact';
 import { licenseGroups, licenseIntro } from '../../content/licenses';
 
 const items = [

@@ -14,9 +14,9 @@
  * 프로토타입 전용. three와 EZ-Tree는 개발 의존성이다.
  */
 import * as THREE from 'three';
-import { createLoop } from '../../../../scripts/physics';
-import { pinProgress, prefersReducedMotion } from '../../../../scripts/scroll';
-import { clamp, lerp, range, smooth } from '../../../../scripts/scene';
+import { createLoop } from '../../scripts/physics';
+import { pinProgress, prefersReducedMotion } from '../../scripts/scroll';
+import { clamp, lerp, range, smooth } from '../../scripts/scene';
 import { bladeMatrix, createBladeGeometry, createGrassMaterial, tuft } from '../grass';
 import type { Blade } from '../grass';
 import { landingAt } from '../../scripts/landing';

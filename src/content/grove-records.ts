@@ -5,8 +5,8 @@
  * 회차마다 선명해지기를 바란 것과 이야기 보따리)를 합친다. 문서가 바뀌면 화면도 따라 바뀐다.
  * 회차 문단과 이야기 보따리는 발제문을 다듬어 쓴 글이다. 화면에서 누군가의 말처럼 인용하지 않는다(docs/seasons.md '읽는 법').
  */
-import { seasons } from '../../../data/seasons';
-import md from '../../../../docs/seasons.md?raw';
+import { seasons } from '../data/seasons';
+import md from '../../docs/seasons.md?raw';
 
 export interface GroveBook {
   title: string;

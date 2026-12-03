@@ -13,7 +13,7 @@
  * 숲과 따로 논다. 그래서 같은 책이 나무에서 내려와 눈앞에 펼쳐지게 한다.
  */
 import * as THREE from 'three';
-import { clamp, lerp, range, smooth } from '../../../../scripts/scene';
+import { clamp, lerp, range, smooth } from '../../scripts/scene';
 import { bookShown } from '../../scripts/landing';
 import { TAN } from './camera';
 import { createCoverArt } from './covers';
