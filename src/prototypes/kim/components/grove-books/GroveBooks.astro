@@ -1,0 +1,54 @@
+---
+/**
+ * v15 책만 남긴 숲의 본문(무대, 책 격자, 펼친 책). v12의 GroveLibrary에서 시즌 카드와 열매를 걷어 냈다.
+ * 시즌 화면에는 위쪽의 시즌 한 줄과 아래쪽의 책 목록만 남는다. 장면 스크립트는 페이지에서 부른다.
+ */
+---
+
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <canvas id="gl"></canvas>
+  <canvas id="ol" aria-hidden="true"></canvas>
+  <svg id="links" aria-hidden="true"></svg>
+  <div id="ui">
+    <svg id="intro" aria-hidden="true">
+      <defs><mask id="m" maskUnits="userSpaceOnUse">
+        <rect width="100%" height="100%" fill="#fff"/>
+        <text id="mt" x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" font-family="Pretendard Variable, Pretendard, sans-serif" font-weight="800">Connectree</text>
+      </mask></defs>
+      <text id="mt2" x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" font-family="Pretendard Variable, Pretendard, sans-serif" font-weight="800" fill="#2C5A43">Connectree</text>
+      <rect width="100%" height="100%" fill="#FBF0DC" mask="url(#m)"/>
+    </svg>
+    <div id="introSub"><b>커넥트 에브리원 독서 클럽</b>아래로 스크롤해서 숲으로 들어가요</div>
+
+    <div class="cap out" id="c1" style="top:50%;transform:translate(-50%,-50%)"><div class="big" data-s>서로의 이야기가 연결되는 공간</div></div>
+    <!-- 위에서 본 숲: 가운데의 통계 판은 없앴다(v15). 위쪽에 한 줄로 무엇을 할 수 있는지만 알린다 -->
+    <div class="cap" id="c3"><p class="aerial-hint">나무를 선택해서 해당 시즌 내용을 다시 살펴보세요</p></div>
+
+    <div id="labels"></div>
+
+    <!-- 시즌 화면: 위에는 시즌 한 줄, 아래에는 그 시즌의 책 목록. 책의 내용은 책을 눌러 펼쳐서 본다 -->
+    <p id="seasonCap" aria-live="polite"><small></small><b></b></p>
+    <div id="spinHint">↔ 나무를 잡고 돌려 보세요</div>
+    <nav id="shelf" aria-label="이 시즌에 함께 읽은 책"><ol></ol></nav>
+
+    <nav id="dots" aria-label="시즌 바로 가기"></nav>
+  </div>
+  <div id="load">숲을 심는 중… <span id="lp" style="margin-left:8px">0/10</span></div>
+</div>
+<div id="spacer"></div>
+<section id="lib" aria-label="함께 읽은 책 모두 보기">
+  <div class="lib__stage" tabindex="0" role="group" aria-label="함께 읽은 책 격자. 좌우 방향키로 움직이고 Enter로 가운데 책을 펼쳐요">
+    <div class="lib__veil"></div>
+    <div class="lib__grid" aria-hidden="true"></div>
+    <div class="lib__cap"><b>열 번의 시즌에 함께 읽은 책</b><span>끌어서 둘러보고, 눌러서 펼쳐 보세요</span></div>
+    <p class="lib__now" aria-live="polite"></p>
+  </div>
+</section>
+<!-- 바로 가기(처음으로 / 숲으로 보기). 무대(#stage) 안에 두면 끝의 책 격자(#lib)에 덮여서, 책 격자 화면에서도 쓸 수 있게 무대 밖에 둔다.
+     책 격자 화면의 '숲으로 돌아가기' 단추와 덩굴 내비 끝의 꽃 메뉴가 하던 일을 이 둘이 맡는다. 넓은 화면은 왼쪽 아래, 좁은 화면은 덩굴 내비 위다 -->
+<div id="jump">
+  <button type="button" id="jHome" title="처음으로"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l6-6 6 6M10 4v12"/></svg><span>처음으로</span></button>
+  <button type="button" id="jTop" title="숲으로 보기"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.5" cy="7" r="3"/><circle cx="13.5" cy="7.5" r="2.6"/><circle cx="9.5" cy="13.5" r="3"/></svg><span>숲으로 보기</span></button>
+</div>
+<dialog id="book"></dialog>

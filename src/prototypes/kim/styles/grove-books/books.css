@@ -1,0 +1,203 @@
+/* v15: 시즌 화면의 한 줄과 책 목록, 끝없는 책 격자, 펼쳐지는 책.
+   색은 forest.css의 변수를 쓴다. 움직이는 속성은 transform과 opacity뿐이다. 테두리는 쓰지 않고 여백과 바탕으로 나눈다(포커스 표시만 예외) */
+
+/* ---------- 밤빛 판: 숲 위에 떠 있는 것들의 바탕 ----------
+   책 목록·바로 가기 단추·안내 글·메뉴의 바탕을 오른쪽 덩굴 내비(choi)의 밤빛 띠와 같은 색으로 맞춘다.
+   종이색 바탕은 옅은 하늘과 종이색 격자 위에서 구별되지 않았다. 밤빛은 어느 화면 위에서든 같은 대비로 읽히고, 떠 있는 것들이 한 벌로 보인다.
+   색은 덩굴 내비와 같은 방식으로 토큰(--color-*)을 섞어 만든다. 메뉴(TopMenu.astro)도 이 변수를 쓴다 */
+:root{
+  --night:color-mix(in oklab,var(--color-ink) 80%,var(--color-leaf));
+  --night-band:color-mix(in oklab,var(--night) 82%,transparent);      /* 덩굴 내비의 띠(--vn-band)와 같은 값 */
+  --night-shadow:0 0 0 1px color-mix(in oklab,var(--color-paper) 10%,transparent),0 2px 14px color-mix(in oklab,var(--color-ink) 35%,transparent);      /* 덩굴 내비의 띠와 같은 그림자 */
+  --glow:var(--color-paper);
+  --glow-dim:color-mix(in oklab,var(--color-paper) 66%,transparent);
+  --glow-faint:color-mix(in oklab,var(--color-paper) 14%,transparent);
+  --vine:color-mix(in oklch,var(--color-leaf) 52%,var(--color-paper));
+  --soon:color-mix(in oklab,var(--human) 55%,var(--color-paper));      /* '예정' 표시 */
+  /* 오른쪽에 세로로 놓이는 것들(메뉴 버튼, 좁은 화면의 바로 가기, 덩굴 내비, 책 덮기, 인트로의 Skip)의 기준선.
+     --edge = 화면 오른쪽 끝에서 버튼까지의 거리, --quick = 버튼 한 변. 덩굴 내비는 버튼보다 가늘어서 그 차이의 절반만큼 더 들어가 가운데를 맞춘다 */
+  --edge:clamp(16px,2.4vw,28px);
+  --quick:44px;
+  /* --top = 화면 위에서 메뉴 버튼까지의 거리. 위쪽에 뜨는 안내(위에서 본 숲, 책 격자)도 같은 높이에서 시작해 메뉴와 한 줄로 보인다.
+     --rail = 오른쪽 띠(버튼과 덩굴 내비)가 차지하는 폭. 가운데에 놓이는 것들은 이만큼을 비켜 간다 */
+  --top:max(12px,env(safe-area-inset-top));
+  --rail:calc(var(--edge) + var(--quick) + 8px);
+  /* --below-menu = 좁은 화면에서 햄버거 메뉴를 펼쳤을 때 항목 상자가 끝나는 높이에 틈 8px를 더한 것.
+     버튼(--quick) + 버튼과 상자 사이 4px + 상자 84px(항목 둘 × 36px, 사이 2px, 안쪽 여백 10px. TopMenu.astro의 .tm__list와 맞춘다) + 8px */
+  --below-menu:calc(var(--top) + var(--quick) + 96px);
+  /* 글꼴은 Pretendard 하나로 통일했다(park의 작업을 옮김). 인트로는 Pretendard, 숲은 명조와 고딕과 손글씨, 펼친 책은 다시 Pretendard라 화면마다 글꼴이 달랐다.
+     forest.css의 세 이름(--serif, --sans, --hand)은 쓰는 곳이 많아 남겨 두고 여기서 모두 같은 글꼴을 가리키게 한다. 느낌과 사실은 굵기와 크기로 가른다.
+     forest.css는 v12·v14도 쓰므로 거기서 바꾸지 않고, v15만 부르는 이 파일에서 덮어쓴다 */
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  --serif:var(--font); --sans:var(--font); --hand:var(--font);
+}
+/* 좁은 화면: 버튼을 줄이고 오른쪽 끝에 바짝 붙인다. 책과 나무가 차지할 폭을 덜 가린다.
+   끝에 바짝 붙이면(4px) 메뉴와 인트로의 Skip이 화면 모서리에 걸려 보여서 10px를 띄운다 */
+@media (max-aspect-ratio:4/5){ :root{--edge:10px;--quick:36px} }
+/* forest.css(v12와 함께 쓴다)가 종이색으로 정한 것들을 v15에서만 밤빛으로 덮는다 */
+/* 바로 가기는 무대 밖에 있다(GroveBooks.astro). 화면에 붙이고 책 격자(#lib, z-index 2) 위에 올린다. 덩굴 내비와 같은 층이다 */
+#jump{position:fixed;z-index:5}
+#jump button{border:0;background:var(--night-band);color:var(--glow);box-shadow:0 2px 12px color-mix(in oklab,var(--color-ink) 30%,transparent)}
+#jump button:hover{background:var(--night)}
+#jump button:focus-visible{outline-color:var(--glow)}
+#spinHint{background:var(--night-band);color:var(--glow);box-shadow:none}
+/* 좁은 화면에서는 바로 가기가 오른쪽에 세로로 놓인다. 메뉴 버튼과 같은 기준선에 세운다 */
+/* 버튼이 줄어든 만큼 묶음을 아래로 내려, 덩굴 내비가 시작하는 자리(50% - 126px)와의 틈 8px를 지킨다: 36 × 2 + 6 = 78px, 끝이 50% - 134px */
+@media (max-aspect-ratio:4/5){
+  #jump{right:var(--edge);top:calc(50% - 212px)}
+  #jump button{width:var(--quick);height:var(--quick);min-height:var(--quick)}      /* forest.css의 min-height: 44px를 함께 줄인다 */
+  #jump svg{width:16px;height:16px}
+}
+
+/* ---------- 위에서 본 숲: 위쪽의 안내 한 줄 ---------- */
+#c3{top:var(--top)}
+.aerial-hint{display:inline-flex;align-items:center;box-sizing:border-box;min-height:var(--quick);margin:0;max-width:min(100%,calc(100vw - 2 * (var(--rail) + 4px)));padding:8px 20px;border-radius:999px;background:var(--night-band);color:var(--glow);font:500 clamp(14px,1.4vw,16px)/1.5 var(--sans);text-wrap:balance;word-break:keep-all;box-shadow:0 2px 14px color-mix(in oklab,var(--color-ink) 30%,transparent)}
+@media (max-width:560px){ .aerial-hint{border-radius:16px;padding:10px 16px} }
+
+/* ---------- 시즌 화면: 위의 한 줄, 아래의 책 목록 ---------- */
+#seasonCap{position:absolute;left:50%;top:max(20px,6vh);transform:translateX(-50%);margin:0;width:min(88vw,720px);text-align:center;opacity:0;visibility:hidden;text-wrap:balance;
+  color:var(--ink);text-shadow:0 0 18px var(--paper),0 0 6px var(--paper)}      /* 시즌 화면의 위쪽은 옅은 하늘이라 짙은 글자로 쓴다(.cap.dark와 같은 처리) */
+#seasonCap small{display:block;font:600 clamp(13px,1.2vw,15px)/1.4 var(--sans);letter-spacing:.08em;color:var(--ink2)}
+#seasonCap b{display:block;margin-top:4px;font:700 clamp(24px,3vw,36px)/1.3 var(--serif)}
+
+#shelf{--shelf-bottom:max(16px,env(safe-area-inset-bottom));position:absolute;left:50%;bottom:var(--shelf-bottom);transform:translateX(-50%);width:max-content;max-width:min(860px,calc(100vw - 2 * var(--rail)));opacity:0;visibility:hidden;
+  background:var(--night-band);border-radius:16px;padding:6px;box-shadow:0 2px 14px color-mix(in oklab,var(--color-ink) 35%,transparent)}
+/* 책은 같은 폭의 칸에 왼쪽 정렬로 놓는다(--cols = 그 시즌의 책 수. 장면이 넣는다). 칸의 폭은 가장 긴 제목에 맞춰지고, 자리가 모자라면 제목이 두 줄로 접힌다 */
+#shelf ol{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:2px;margin:0;padding:0;list-style:none}
+/* 번호는 제목의 첫 줄에 맞춘다(제목이 두세 줄로 접혀도 번호가 가운데로 내려오지 않는다).
+   위아래 여백은 한 줄짜리가 칸의 가운데에 오도록 잡는다: (40 - 14 × 1.3) / 2 ≈ 11px */
+#shelf button{display:flex;align-items:flex-start;justify-content:flex-start;gap:8px;width:100%;min-height:40px;padding:11px 14px 11px 10px;border:0;border-radius:10px;background:none;color:var(--glow);font:500 14px/1.3 var(--sans);cursor:pointer;text-align:left;transition:background-color .15s}
+#shelf button i{flex:none;width:20px;height:20px;margin-block:-1px;border-radius:50%;display:grid;place-items:center;background:var(--glow-faint);font:600 11.5px/1 var(--sans);font-style:normal;font-variant-numeric:tabular-nums;color:var(--glow-dim);transition:background-color .15s,color .15s}
+#shelf button:hover,#shelf button.hl{background:var(--glow-faint)}
+#shelf button:hover i,#shelf button.hl i{background:var(--vine);color:var(--night)}
+#shelf button:focus-visible{outline:2px solid var(--glow);outline-offset:1px}
+/* 왼쪽 아래의 '처음으로 / 숲으로 보기'와 겹치는 폭에서는 목록을 그 위로 올린다 */
+@media (max-width:1180px) and (min-aspect-ratio:4/5){ #shelf{--shelf-bottom:72px} }
+@media (max-aspect-ratio:4/5){
+  /* 좁은 화면에서는 목록이 화면 폭을 거의 다 써서, 높이가 낮은 휴대폰에서 오른쪽 덩굴 내비의 아래쪽과 겹쳤다.
+     화면 가운데에 두되 양쪽을 오른쪽 띠의 폭만큼 비워서, 줄이 늘어나 위로 자라도 내비와 겹치지 않는다 */
+  #shelf{max-width:calc(100vw - 2 * var(--rail));border-radius:14px}
+  #shelf ol{grid-template-columns:repeat(2,minmax(0,1fr))}      /* 좁은 화면은 두 칸 */
+  #shelf button{min-height:36px;padding:9.5px 8px;font-size:13px;gap:6px}      /* (36 - 13 × 1.3) / 2 */
+  #shelf button i{width:18px;height:18px;margin-block:-.5px;font-size:10.5px}
+}
+/* 돌리기 안내는 책 목록 바로 위에 둔다 (v12에서는 나무 밑동을 따라다녔다).
+   목록의 높이는 책 수와 화면 폭에 따라 한 줄에서 세 줄까지 달라지므로, 장면이 잰 높이(--shelf-h)를 받아 그 위에 놓는다 */
+#spinHint{left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--shelf-h,52px) + 12px)}
+@media (max-width:1180px) and (min-aspect-ratio:4/5){ #spinHint{bottom:calc(72px + var(--shelf-h,52px) + 12px)} }
+
+/* ---------- 끝없는 책 격자 (v12 library.css와 같다) ---------- */
+/* 지도 화면 끝에서 조금 겹쳐 시작한다: 지도에서 40vh만 더 내리면 격자가 퍼지기 시작한다 */
+/* 장면이 스크롤 길이(#spacer의 높이)를 정하기 전에는 #spacer가 비어 있어 책 격자가 첫 화면 자리에 놓였다가, 높이가 정해지는 순간 아래로 밀려났다.
+   인트로에 가려 보이지는 않지만 화면 밀림(CLS 0.4)으로 재어진다. 처음부터 화면 밖에 있도록 최소 높이를 준다(실제 길이는 이보다 훨씬 길다) */
+#spacer{min-height:200vh}
+#lib{position:relative;z-index:2;margin-top:-60vh;pointer-events:none}
+/* 높이는 지금 보이는 화면(100dvh)을 따른다. 100svh로 두면 주소창이 접혀 화면이 커질 때 격자 아래가 비어 멈춘 숲과 버튼이 비쳤다 */
+.lib__stage{position:sticky;top:0;height:100vh;height:100svh;height:100dvh;overflow:hidden;contain:strict;perspective:1200px;touch-action:pan-y;outline:0;user-select:none;-webkit-user-select:none}
+/* 다 떠오른 뒤에는 손가락으로 사방·대각선으로 끈다. 그 전에는 pan-y라 쓸면 페이지가 스크롤된다 */
+.lib__stage[data-live]{pointer-events:auto;cursor:grab;touch-action:none}
+.lib__stage[data-drag]{cursor:grabbing}
+.lib__veil{position:absolute;inset:0;background:var(--paper);opacity:0}
+.lib__grid{position:absolute;inset:0}
+.lib__cell{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);padding:0;border:0;border-radius:3px;overflow:hidden;background:var(--paper);cursor:pointer;opacity:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.lib__cell img{display:block;width:100%;height:100%;pointer-events:none}
+/* 칸의 합성 층을 미리 만들어 둔다: 놓이기 시작하는 순간에 수십 개의 층을 새로 만들면 프레임이 멎는다 */
+.lib__cell{will-change:transform,opacity}
+.lib__stage[data-drag] .lib__cell{cursor:grabbing}
+.lib__cell:focus{outline:0}
+.lib__stage:focus-visible .lib__cell[data-mid],.lib__cell:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.lib__cap{opacity:0;transition:opacity .35s}
+.lib__stage[data-live] .lib__cap{opacity:1}
+.lib__cap{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);text-align:center;white-space:nowrap;background:var(--night-band);border-radius:12px;padding:10px 20px;box-shadow:0 2px 14px color-mix(in oklab,var(--color-ink) 30%,transparent);pointer-events:none}
+.lib__cap b{display:block;font-family:var(--serif);font-weight:700;font-size:clamp(17px,2vw,24px);color:var(--glow)}
+.lib__cap span{display:block;font-size:13px;color:var(--glow-dim);margin-top:3px}
+.lib__now{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* 햄버거 메뉴가 있는 폭(720px 이하. TopMenu.astro와 같은 값)에서는 위쪽의 안내 글(위에서 본 숲, 책 격자)을 메뉴가 펼쳐지는 자리 아래로 내린다.
+   메뉴와 같은 높이에 두면 메뉴를 펼쳤을 때 항목 상자가 안내 글의 오른쪽 끝을 덮었다 */
+@media (max-width:720px){ #c3,.lib__cap{top:var(--below-menu)} }
+/* 좁은 화면에서는 글자를 줄이고 줄바꿈을 허용한다 */
+@media (max-width:560px){ .lib__cap{white-space:normal;width:max-content;max-width:calc(100vw - 2 * (var(--rail) + 4px));padding:8px 14px} .lib__cap b{font-size:15px} .lib__cap span{font-size:12px} }
+
+/* ---------- 펼쳐지는 책 ---------- */
+/* 글꼴은 한 가지(Pretendard), 크기는 세 단계(제목 / 본문·덩어리 제목 / 작은 글), 간격은 --u(8px)의 배수만 쓴다 */
+#book{--u:8px;--bk-font:var(--font);
+  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;perspective:1200px;color:var(--ink);
+  font-family:var(--bk-font);touch-action:pan-y}      /* pan-y: 세로는 쪽 안의 스크롤, 가로는 책 넘기기(쓸기)로 받는다 */
+#book::backdrop{background:none}
+#book:focus-visible,.bk__title:focus-visible{outline:0}
+.bk-scrim{position:absolute;inset:0;background:rgba(43,42,37,.6)}
+/* 책의 기준 상자 = 오른쪽 쪽. 왼쪽 변이 책등이고, 표지는 이 변을 축으로 넘어간다 */
+.bk{position:absolute;left:50%;top:50%;width:var(--bw);height:var(--bh);margin-top:calc(var(--bh) / -2);transform-style:preserve-3d}
+/* 책을 바꿀 때 빠져나가는 책: 덮인 표지 한 장. 책(.bk)과 같은 자리·크기에 놓고 book-view.js가 transform과 opacity로만 움직인다.
+   오른쪽의 쪽 묶음 선과 바닥 그림자를 책과 같게 그려서, 진짜 책에서 이 그림으로 바뀌는 순간이 보이지 않는다 */
+.bk-ghost{position:absolute;left:50%;top:50%;width:var(--bw);height:var(--bh);margin-top:calc(var(--bh) / -2);display:none;pointer-events:none;border-radius:2px 4px 4px 2px;box-shadow:2px 0 0 #EFE4CC,4px 0 0 #E4D7BA,0 22px 46px rgba(20,30,25,.42)}
+.bk-ghost img{display:block;width:100%;height:100%;border-radius:inherit}
+.bk__shadow{position:absolute;inset:6% 2% -2% 2%;border-radius:8px;box-shadow:0 22px 46px rgba(20,30,25,.42);transform:translateZ(-2px)}
+.bk__right,.bk__inner{background:#FBF4E4}
+.bk__right{position:absolute;inset:0;border-radius:0 4px 4px 0;box-shadow:2px 0 0 #EFE4CC,4px 0 0 #E4D7BA}      /* 오른쪽에 겹쳐 보이는 쪽 묶음 */
+/* 두 쪽은 같은 스크롤 상자다. 스크롤 막대 자리는 내용이 넘치든 아니든 늘 비워 둔다(scrollbar-gutter): 책마다 글 길이가 달라도 줄 길이가 같다 */
+.bk__right,.bk__inner{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:rgba(43,42,37,.22) transparent}
+/* 오른쪽 쪽 위에 덮이는 책등 쪽 그늘 */
+.bk__shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(43,42,37,.22),rgba(43,42,37,0) 26%);transform:translateZ(.2px)}
+.bk__front,.bk__inner{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk__inner{position:absolute;inset:0;transform:rotateY(180deg);border-radius:4px 0 0 4px;background-image:linear-gradient(270deg,rgba(43,42,37,.14),rgba(43,42,37,0) 20%)}
+.bk__cover{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d}
+.bk__front{position:absolute;inset:0;border-radius:2px 4px 4px 2px;overflow:hidden}
+.bk__front img{display:block;width:100%;height:100%}
+#book:not([data-wide]) .bk__inner{display:none}
+
+/* 쪽 안: 두 쪽이 같은 여백과 같은 글꼴을 쓴다 */
+/* 펼친 책의 글은 단어 가운데서 줄을 바꾸지 않는다(제목 "결핍은 우리를 어떻게 변화시키는가"의 '어떻게'가 좁은 화면에서 잘렸다). 한 줄에 다 들어가지 않는 긴 단어만 예외로 끊는다 */
+.bk__page{display:flex;flex-direction:column;gap:calc(var(--u) * 4);min-height:100%;padding:calc(var(--u) * 5) calc(var(--u) * 4);word-break:keep-all;overflow-wrap:anywhere}
+.bk__sec{display:flex;flex-direction:column;gap:var(--u);margin:0}
+.bk__sec > *{margin:0}
+.bk__small{font-size:13px;line-height:1.5;font-weight:500;letter-spacing:.01em;color:var(--ink2)}
+/* 덩어리의 제목(주제, 이야기 보따리): 본문과 같은 크기에 굵기만 올린다. 크기 단계를 늘리지 않으면서, 같은 작은 글이던 날짜·저자와 구별된다 */
+.bk__label{font-size:15px;line-height:1.5;font-weight:700;letter-spacing:0;color:var(--ink)}
+.bk__title{font-size:clamp(22px,calc(var(--bw) * .068),26px);line-height:1.35;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.bk__text,.bk__talks{font-size:15px;line-height:1.7;font-weight:400;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
+.bk__talks{display:flex;flex-direction:column;gap:var(--u);padding:0;list-style:none}
+.bk__talks li{position:relative;padding-left:calc(var(--u) * 2)}
+.bk__talks li::before{content:"";position:absolute;left:2px;top:.78em;width:4px;height:4px;border-radius:50%;background:var(--ink2);opacity:.55}
+/* 좁은 화면: 한 쪽에 위(제목·주제) / 아래(이야기 보따리). 여백을 한 단계 줄이고, 두 덩어리 사이는 바탕색 띠로 나눈다 */
+#book:not([data-wide]) .bk__page{gap:calc(var(--u) * 3);padding:calc(var(--u) * 4) calc(var(--u) * 3)}
+#book:not([data-wide]) .bk__sec:last-child{margin:var(--u) calc(var(--u) * -3) calc(var(--u) * -4);padding:calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 4);background:rgba(43,42,37,.045);flex:1}
+
+/* 책 바깥의 단추: 넘기기(좌우), 덮기(오른쪽 위), 위치 표시(아래) */
+.bk-btn{position:absolute;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(251,244,228,.94);color:var(--ink);cursor:pointer;box-shadow:0 2px 12px rgba(20,30,25,.28);transition:background-color .15s,transform .15s;-webkit-tap-highlight-color:transparent}
+.bk-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bk-btn:hover:not(:disabled){background:#fff;transform:scale(1.06)}
+.bk-btn:active:not(:disabled){transform:scale(.96)}
+.bk-btn:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.bk-btn:disabled{background:rgba(251,244,228,.22);color:rgba(251,244,228,.55);box-shadow:none;cursor:default}      /* 첫 책·마지막 책 */
+.bk-btn--close{top:var(--top);right:var(--edge);width:var(--quick);height:var(--quick)}      /* 메뉴 버튼이 있던 바로 그 자리 */
+.bk-count{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 + var(--u) * 3);transform:translateX(-50%);margin:0;min-width:64px;text-align:center;font:600 13px/1 var(--bk-font);letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--paper);pointer-events:none}
+/* 넓은 화면: 펼친 두 쪽의 바로 바깥, 세로 가운데 */
+#book[data-wide] .bk-btn--prev{left:calc(50% - var(--bw) - 48px - var(--u) * 3);top:calc(50% - 24px)}
+#book[data-wide] .bk-btn--next{left:calc(50% + var(--bw) + var(--u) * 3);top:calc(50% - 24px)}
+/* 좁은 화면: 책 아래, 위치 표시의 양옆 (쓸어서 넘기는 것이 기본이다) */
+#book:not([data-wide]) .bk-btn--prev,#book:not([data-wide]) .bk-btn--next{top:calc(50% + var(--bh) / 2 + var(--u) * 1.5);width:44px;height:44px}
+#book:not([data-wide]) .bk-btn--prev{left:calc(50% - 44px - var(--u) * 5)}
+#book:not([data-wide]) .bk-btn--next{left:calc(50% + var(--u) * 5)}
+#book:not([data-wide]) .bk-count{top:calc(50% + var(--bh) / 2 + var(--u) * 1.5 + 16px)}
+#book:not([data-wide]) :is(.bk,.bk-ghost){margin-top:calc(var(--bh) / -2 - var(--u) * 2)}      /* 아래 단추 자리만큼 책을 조금 올린다 */
+#book:not([data-wide]) .bk-btn--prev,#book:not([data-wide]) .bk-btn--next,#book:not([data-wide]) .bk-count{margin-top:calc(var(--u) * -2)}
+
+/* 책이 펼쳐진 동안에는 뒤의 시즌 글자와 단추를 감춘다(책 아래의 위치 표시와 겹친다). 장면이 매 프레임 opacity를 인라인으로 쓰므로 !important로 덮는다 */
+#seasonCap,#shelf,#spinHint,#jump,#dots,.lib__cap{transition:opacity .25s}
+body:has(#book[open]) :is(#seasonCap,#shelf,#spinHint,#jump,#dots,.lib__cap){opacity:0 !important;pointer-events:none !important}
+
+/* 아직 열리지 않은 모임의 책: 목록에서는 제목을 한 단계 옅게 하고 '예정'을 작게 붙인다 */
+#shelf button.is-planned span{color:var(--glow-dim)}
+#shelf button span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#shelf button em{flex:none;margin-block:-1px;font:600 11px/1 var(--sans);font-style:normal;letter-spacing:.04em;color:var(--night);background:var(--soon);border-radius:999px;padding:4px 7px}
+/* 이 책만 볼 때(격자에서 펼친 책)는 넘기기 단추와 위치 표시를 두지 않는다 */
+#book[data-solo] :is(.bk-btn--prev,.bk-btn--next,.bk-count){display:none}
+
+/* 책이 펼쳐진 동안에는 오른쪽 덩굴 내비도 감춘다(어두운 막 뒤로 비쳐 책 옆에 걸린다) */
+.vn{transition:opacity .25s}
+body:has(#book[open]) .vn{opacity:0}
+
+/* 위에서 본 숲: 나무를 가리켜도 다른 번호표를 옅게 하지 않는다. 가리킨 나무는 윤곽선(#ol)으로 알린다 */
+#labels.has-hot .lab:not(.hot){opacity:1;filter:none}
+#stage canvas#ol{pointer-events:none;opacity:0}

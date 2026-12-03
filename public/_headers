@@ -1,0 +1,7 @@
+# 이름에 해시가 든 파일은 내용이 바뀌면 이름도 바뀐다. 한 번 받으면 다시 묻지 않게 한다.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 책 표지는 이름이 ISBN이라 내용이 바뀌어도 이름이 같다. 하루만 두고, 그 뒤 일주일은 쓰던 것을 먼저 보여 주며 뒤에서 확인한다.
+/covers/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

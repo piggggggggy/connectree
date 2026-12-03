@@ -1,0 +1,11 @@
+---
+// 출품 페이지. kim의 v15(「책만 남긴 숲」: 인트로 → 숲 → 시즌 나무와 책 → 위에서 본 숲 → 책 격자)를 그대로 싣는다.
+// 화면은 src/prototypes/kim/grove-books.astro 한 곳에서만 고친다. 여기서는 제목과 소개 글만 정한다.
+// 상세 내용(펼친 책, Contact, License)은 모두 이 페이지 안에서 열린다. 다른 주소로 가는 페이지는 없다(AGENTS.md의 한 장 규칙).
+import GroveBooks from '../prototypes/kim/grove-books.astro';
+---
+
+<GroveBooks
+  title="Connectree — 서로의 이야기가 선명해지는 공간"
+  description="커넥트 에브리원에서 함께 읽고 나눈 이야기를 언제든 다시 꺼내 볼 수 있는 곳입니다."
+/>

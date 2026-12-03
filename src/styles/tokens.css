@@ -1,0 +1,19 @@
+:root {
+  --color-paper: #f6f3ec;
+  --color-paper-deep: #ece7db;
+  --color-ink: #1b1d1a;
+  --color-ink-soft: #5e625b;
+  --color-line: #d8d2c4;
+  --color-leaf: #1f6b3f;
+  --color-on-leaf: #f6f3ec;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 32px;
+  --spacing-xl: 64px;
+  --spacing-gutter: 20px;
+  --rounded-sm: 4px;
+  --rounded-md: 10px;
+  --rounded-full: 999px;
+}
+

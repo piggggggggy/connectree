@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 인트로 로딩 화면의 나무(kim/components/intro/IntroGate.astro)와 같은 모양·같은 색이다. 작은 크기에서 읽히게 밤빛 바탕 위에 놓았다 -->
+  <rect width="64" height="64" rx="14" fill="#1c2d21"/>
+  <g transform="translate(8 1.4) scale(0.39)">
+    <path fill="#b2b2ab" d="M56 150c1-16 2-30 1-44l-17-19 4-3 14 13c0-9-1-16-3-24l5-2c2 7 3 13 3 20l15-16 4 3-18 22c1 17 2 33 4 50z"/>
+    <circle fill="#2a7d4c" cx="34" cy="62" r="24"/>
+    <circle fill="#2a7d4c" cx="88" cy="60" r="25"/>
+    <circle fill="#46835e" cx="60" cy="38" r="31"/>
+    <circle fill="#719f81" cx="46" cy="50" r="19"/>
+    <circle fill="#719f81" cx="74" cy="30" r="15"/>
+    <circle fill="#46835e" cx="80" cy="56" r="18"/>
+  </g>
+</svg>

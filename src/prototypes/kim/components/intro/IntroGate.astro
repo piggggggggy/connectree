@@ -1,0 +1,538 @@
+---
+/**
+ * 로딩과 인트로(v13, v14, v15가 함께 쓴다).
+ *
+ * 화면에 붙은 스크롤 상자가 뒤의 페이지를 덮고, 그 안에서 세 가지가 차례로 일어난다.
+ * 인트로가 문서 흐름에 들어가지 않으므로 어느 페이지 앞에든 같은 방식으로 얹을 수 있다.
+ *   1. 로딩: 글자 칸이 번갈아 켜지고 나무가 밑동부터 차오른다. 이 동안에는 스크롤이 잠긴다.
+ *   2. 제목: 로딩이 끝나면 글자가 모두 켜지고 스크롤 안내가 나온다.
+ *   3. 메시지: 스크롤하면 문장이 한 줄씩 넘어가고, 끝나면 화면이 옅어지며 뒤의 페이지가 드러난다.
+ * 로딩 화면은 처음 받는 HTML과 CSS만으로 그려진다(스크립트를 기다리지 않는다).
+ * 움직임은 scripts/intro.ts가 맡는다. 문장은 content/intro-copy.ts에 있다.
+ *
+ * messages, skip, wave는 v15가 park의 인트로 변경을 받으려고 더한 것이다. 주지 않으면 v13·v14의 모습 그대로다.
+ */
+import { introCopy } from '../../content/intro-copy';
+
+interface Props {
+  /** 로딩 숫자가 무엇을 셀지. 'grove'는 v11 숲(TreeBooks), 'grove-library'는 v12 숲과 책 */
+  source?: 'grove' | 'grove-library';
+  /** 인트로가 걷혔을 때 문서가 시작할 위치(화면 높이의 %). 뒤 페이지의 첫 구간을 건너뛸 때 쓴다 */
+  baseVh?: number;
+  /** 스크롤로 넘기는 문장. 주지 않으면 content/intro-copy.ts의 것을 쓴다. 스크롤 길이는 문장 수를 따라간다(scripts/intro.ts도 화면의 줄 수를 센다) */
+  messages?: string[];
+  /** 건너뛰기의 자리. 'corner'는 오른쪽 아래, 'center'는 아래 가운데 */
+  skip?: 'corner' | 'center';
+  /** 로딩 동안 이름표와 소개 한 줄에 밝기가 지나가게 할 것인가 */
+  wave?: boolean;
+}
+const { source = 'grove', baseVh = 0, messages = introCopy.messages, skip = 'corner', wave = false } = Astro.props;
+
+const letters = [...introCopy.wordmark];
+// 이름표와 소개 한 줄도 글자마다 나눈다(wave). 로딩 동안 밝기가 왼쪽에서 오른쪽으로 물결처럼 지나간다(스타일의 intro-wave).
+// 두 줄이 한 물결로 이어지도록 소개 줄의 순번은 이름표 뒤에서 시작한다(park의 작업을 옮김)
+const labelChars = [...introCopy.label];
+const aboutChars = [...introCopy.about];
+const lines = messages.map((m) => m.split(' '));
+// 스크롤 길이: 제목 구간 + 문장마다 한 구간 + 머무는 구간 + 옅어지는 구간.
+// scripts/intro.ts의 LEAD, TAIL, FADE와 같은 값이다
+const span = 0.45 + lines.length + 0.25 + 0.6;
+---
+
+<script is:inline>
+  // 첫 그림이 그려지기 전에 스크롤을 잠근다. 새로 고쳐도 맨 위의 로딩 화면에서 시작한다
+  (() => {
+    if (location.hash.startsWith('#season-') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    history.scrollRestoration = 'manual';
+    document.documentElement.setAttribute('data-intro', 'loading');
+  })();
+</script>
+
+<div class="gate" data-intro-scroller data-intro-base-vh={baseVh || undefined}>
+<section class="intro" data-intro-root data-intro-source={source} data-skip={skip} data-state="loading" style={`--span: ${span}`} aria-label="Connectree 소개">
+  <div class="intro__stage" data-intro-stage>
+    <div class="intro__title" data-intro-title>
+      <h1 class="sr-only">Connectree</h1>
+      <p class="intro__word" aria-hidden="true">
+        {letters.map((ch, i) => <span class="intro__slot" data-intro-slot style={`--i: ${i}`}>{ch}</span>)}
+      </p>
+      {
+        wave ? (
+          <>
+            <p class="intro__label" lang="en">
+              <span class="sr-only">{introCopy.label}</span>
+              <span aria-hidden="true">{labelChars.map((ch, i) => <span class="intro__ch" style={`--i: ${i}`}>{ch}</span>)}</span>
+            </p>
+            <p class="intro__about">
+              <span class="sr-only">{introCopy.about}</span>
+              <span aria-hidden="true">{aboutChars.map((ch, i) => <span class="intro__ch" style={`--i: ${labelChars.length + i}`}>{ch}</span>)}</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="intro__label" lang="en">{introCopy.label}</p>
+            <p class="intro__about">{introCopy.about}</p>
+          </>
+        )
+      }
+
+      <div class="intro__tree" data-intro-tree role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        {
+          ['ghost', 'full'].map((kind) => (
+            <div class={`intro__tree-${kind}`}>
+              <svg viewBox="0 0 120 150" aria-hidden="true" focusable="false">
+                <path class="t-trunk" d="M56 150c1-16 2-30 1-44l-17-19 4-3 14 13c0-9-1-16-3-24l5-2c2 7 3 13 3 20l15-16 4 3-18 22c1 17 2 33 4 50z" />
+                <circle class="t-leaf t-leaf--back" cx="34" cy="62" r="24" />
+                <circle class="t-leaf t-leaf--back" cx="88" cy="60" r="25" />
+                <circle class="t-leaf" cx="60" cy="38" r="31" />
+                <circle class="t-leaf t-leaf--light" cx="46" cy="50" r="19" />
+                <circle class="t-leaf t-leaf--light" cx="74" cy="30" r="15" />
+                <circle class="t-leaf" cx="80" cy="56" r="18" />
+              </svg>
+            </div>
+          ))
+        }
+      </div>
+
+      <p class="intro__status">
+        <span class="intro__percent" aria-hidden="true"><span data-intro-percent>000</span></span>
+        <span class="intro__hint">
+          <span class="sr-only">{introCopy.hint}</span>
+          <svg class="intro__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 5l6 6 6-6M6 13l6 6 6-6" />
+          </svg>
+        </span>
+      </p>
+    </div>
+
+    <div class="intro__lines">
+      {
+        lines.map((ws) => (
+          <p class="intro__line" data-intro-line>
+            {ws.map((w, j) => (
+              <>
+                <span class="intro__w" data-intro-word>{w}</span>
+                {j < ws.length - 1 && ' '}
+              </>
+            ))}
+          </p>
+        ))
+      }
+    </div>
+
+    <button type="button" class="intro__skip" data-intro-skip lang="en">Skip</button>
+  </div>
+</section>
+</div>
+
+<script>
+  import { groveLibraryTasks, mountIntro } from '../../scripts/intro';
+
+  const root = document.querySelector<HTMLElement>('[data-intro-root]');
+  if (root) mountIntro(root, root.dataset.introSource === 'grove-library' ? { tasks: groveLibraryTasks() } : {});
+</script>
+
+<style>
+  /* 로딩 중과 인트로를 읽는 동안에는 뒤의 문서가 움직이지 않는다 */
+  :global(html:is([data-intro='loading'], [data-intro='playing'])),
+  :global(html:is([data-intro='loading'], [data-intro='playing']) body) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* 화면에 붙은 스크롤 상자. 인트로는 이 안에서 스크롤되고, 다 옅어지면 뒤의 페이지가 드러난다.
+     Base 레이아웃을 쓰지 않는 페이지(v12, v14) 위에서도 같은 모양이 나오도록 글꼴과 토큰을 여기서 정한다.
+     값은 src/styles/global.css의 것을 그대로 옮겼다 */
+  .gate {
+    --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    --text-caption: 0.8125rem;
+    --motion-focus: 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    --motion-quick: 180ms ease-out;
+    --gutter: clamp(var(--spacing-gutter), 5vw, 72px);
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    overflow: hidden auto;
+    /* 스크롤 막대가 뒤 페이지의 것과 겹쳐 보이지 않게 감춘다 */
+    scrollbar-width: none;
+    font-family: var(--font);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .gate::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gate[hidden] {
+    display: none;
+  }
+
+  :global(html[data-intro='loading']) .gate {
+    overflow: hidden;
+  }
+
+  /* 인트로가 다 옅어졌거나 문서가 내려가 있는 동안에는 뒤 페이지의 조작을 막지 않는다 */
+  .gate[data-off] {
+    pointer-events: none;
+  }
+
+  .gate :is(h1, p) {
+    margin: 0;
+  }
+
+  .gate .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .intro {
+    --soft: color-mix(in srgb, var(--color-paper) 62%, transparent);
+    --faint: color-mix(in srgb, var(--color-paper) 16%, transparent);
+    position: relative;
+    /* 화면 한 장 + 스크롤로 지나가는 길이 */
+    height: calc(100svh + var(--span) * 78svh);
+    color: var(--color-paper);
+    /* 빈 곳의 입력은 스크롤 상자가 받는다(인트로에서 누를 것은 건너뛰기뿐이다) */
+    pointer-events: none;
+  }
+
+  .intro__stage {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template: 1fr / 1fr;
+    place-items: center;
+    /* 휴대폰에서 끌어 내리면 주소창이 접혀 화면(스크롤 상자)이 커진다. 100svh(주소창이 펴졌을 때의 높이)로 두면
+       그만큼(50~100px) 아래가 비어 뒤의 숲이 띠처럼 비쳤다. 100dvh는 지금 보이는 화면 높이를 따라간다 */
+    height: 100svh;
+    height: 100dvh;
+    padding: var(--spacing-xl) var(--gutter);
+    overflow: hidden;
+    background: var(--color-ink);
+    /* 무대 위아래로 같은 색을 반 화면씩 더 칠한다. 주소창이 움직이는 도중(100dvh가 아직 바뀌기 전)이나
+       iOS에서 끝을 넘겨 끌어 화면이 튕길 때 무대 밖으로 드러나는 곳도 덮는다.
+       그림자라서 스크롤 길이와 레이아웃은 그대로이고, 무대와 함께 옅어진다 */
+    box-shadow:
+      0 50vh 0 var(--color-ink),
+      0 -50vh 0 var(--color-ink);
+    will-change: opacity;
+  }
+
+  .intro__title,
+  .intro__lines {
+    grid-area: 1 / 1;
+  }
+
+  /* ── 제목과 로딩 ── */
+  .intro__title {
+    display: grid;
+    justify-items: center;
+    gap: var(--spacing-sm);
+    text-align: center;
+    will-change: transform, opacity;
+  }
+
+  .intro__word {
+    display: flex;
+    font-size: clamp(1.5rem, 0.6rem + 5.4vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .intro__slot {
+    width: 0.92em;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+  }
+
+  .intro__slot[data-on] {
+    opacity: 0.72;
+  }
+
+  /* 로딩이 끝나면 왼쪽부터 차례로 켜진다 */
+  .intro[data-state='ready'] .intro__slot {
+    opacity: 1;
+    transition: opacity var(--motion-focus);
+    transition-delay: calc(var(--i) * 45ms);
+  }
+
+  .intro__label {
+    margin-top: var(--spacing-md);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .intro__about {
+    font-size: var(--text-caption);
+    color: var(--soft);
+  }
+
+  /* 이름표와 소개 한 줄의 글자(wave). 로딩 동안 옅었다가 밝아지기를 되풀이하고, 글자마다 조금씩 늦어서 밝은 자리가 왼쪽에서 오른쪽으로 지나간다.
+     CONNECTREE 글자 칸이 번갈아 켜지는 것보다 약하게 둔다. 움직이는 것은 opacity뿐이다 */
+  .intro__ch {
+    white-space: pre;
+    opacity: 0.4;
+    animation: intro-wave 1.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+
+  @keyframes intro-wave {
+    0%, 55%, 100% { opacity: 0.4; }
+    22% { opacity: 1; }
+  }
+
+  /* 로딩이 끝나면 물결을 끄고 다 밝은 상태로 둔다. 거기까지 이어 가는 움직임은 scripts/intro.ts 의 settleWave가 맡는다 */
+  .intro[data-state='ready'] .intro__ch {
+    opacity: 1;
+    animation: none;
+  }
+
+  .intro__tree {
+    --fill: 0;
+    position: relative;
+    width: clamp(64px, 14vw, 88px);
+    aspect-ratio: 120 / 150;
+    margin-top: var(--spacing-lg);
+  }
+
+  .intro__tree svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 실루엣: 처음부터 보이는 빈 나무 */
+  .intro__tree-ghost :is(.t-trunk, .t-leaf) {
+    fill: var(--faint);
+  }
+
+  .intro__tree-ghost .t-leaf {
+    /* 겹친 잎이 더 진해 보이지 않게 한 덩어리로 보이도록 */
+    fill: color-mix(in srgb, var(--color-paper) 16%, var(--color-ink));
+  }
+
+  .intro__tree-ghost .t-trunk {
+    fill: color-mix(in srgb, var(--color-paper) 16%, var(--color-ink));
+  }
+
+  /* 색이 든 나무: 아래에서 위로 차오른다. 바깥 틀을 내리고 안쪽 그림을 그만큼 올려서 transform만으로 자른다 */
+  .intro__tree-full {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform: translate3d(0, calc((1 - var(--fill)) * 100%), 0);
+  }
+
+  .intro__tree-full svg {
+    transform: translate3d(0, calc((var(--fill) - 1) * 100%), 0);
+  }
+
+  .intro__tree-full .t-trunk {
+    fill: color-mix(in srgb, var(--color-paper) 55%, var(--color-ink-soft));
+  }
+
+  .intro__tree-full .t-leaf {
+    fill: color-mix(in srgb, var(--color-leaf) 82%, var(--color-paper));
+  }
+
+  .intro__tree-full .t-leaf--back {
+    fill: var(--color-leaf);
+  }
+
+  .intro__tree-full .t-leaf--light {
+    fill: color-mix(in srgb, var(--color-leaf) 62%, var(--color-paper));
+  }
+
+  .intro__status {
+    display: grid;
+    place-items: center;
+    min-height: 28px;
+    margin-top: var(--spacing-sm);
+    font-size: var(--text-caption);
+    letter-spacing: 0.12em;
+    color: var(--soft);
+  }
+
+  .intro__status > * {
+    grid-area: 1 / 1;
+    transition: opacity var(--motion-focus);
+  }
+
+  .intro__percent {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .intro__hint {
+    opacity: 0;
+  }
+
+  /* 아래를 가리키는 겹화살표. 위아래로 살짝 흔들려 내려 보라는 뜻을 전한다 */
+  .intro__arrow {
+    display: block;
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: var(--color-paper);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .intro[data-state='ready'] .intro__arrow {
+    animation: intro-bob 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  @keyframes intro-bob {
+    0%, 100% { transform: translate3d(0, -4px, 0); opacity: 0.55; }
+    50% { transform: translate3d(0, 6px, 0); opacity: 1; }
+  }
+
+  .intro[data-state='ready'] .intro__percent {
+    opacity: 0;
+  }
+
+  .intro[data-state='ready'] .intro__hint {
+    opacity: 1;
+    transition-delay: 500ms;
+  }
+
+  /* ── 메시지 ── */
+  .intro__lines {
+    display: grid;
+    grid-template: 1fr / 1fr;
+    place-items: center;
+    width: 100%;
+  }
+
+  .intro__line {
+    grid-area: 1 / 1;
+    max-width: 16em;
+    font-size: clamp(1.625rem, 1rem + 3.2vw, 3.25rem);
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    text-align: center;
+    text-wrap: balance;
+    visibility: hidden;
+  }
+
+  .intro__w {
+    display: inline-block;
+    opacity: 0;
+  }
+
+  /* 건너뛰기: 오른쪽 아래의 작은 글자 버튼. 로딩이 끝나야 나온다 */
+  .intro__skip {
+    position: absolute;
+    inset: auto var(--gutter) max(var(--spacing-md), env(safe-area-inset-bottom)) auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--spacing-sm);
+    border: 0;
+    background: none;
+    color: var(--soft);
+    font: inherit;
+    font-size: var(--text-caption);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--motion-focus), color var(--motion-quick), visibility 0s var(--motion-focus);
+  }
+
+  /* 아래 가운데에 두는 건너뛰기(skip="center"). 가운데 맞춤은 margin으로 한다: 왼쪽과 오른쪽을 0으로 두고 폭을 내용에 맞춘다 */
+  .intro[data-skip='center'] .intro__skip {
+    inset-inline: 0;
+    width: fit-content;
+    margin-inline: auto;
+  }
+
+  .intro[data-state='ready'] .intro__skip {
+    opacity: 1;
+    visibility: inherit;
+    pointer-events: auto;
+    transition-delay: 500ms, 0s, 0s;
+  }
+
+  .intro__skip:hover {
+    color: var(--color-paper);
+  }
+
+  .intro__skip:focus-visible {
+    outline-color: var(--color-paper);
+  }
+
+  /* 움직임 줄이기: 고정과 스크럽을 끄고 제목과 모든 문장을 그대로 보여 준다 */
+  @media (prefers-reduced-motion: reduce) {
+    .intro {
+      height: auto;
+      background: var(--color-ink);
+      pointer-events: auto;
+    }
+
+    .intro__stage {
+      position: static;
+      display: grid;
+      grid-template: none;
+      gap: var(--spacing-xl);
+      height: auto;
+      min-height: 100svh;
+      min-height: 100dvh;
+      align-content: center;
+    }
+
+    .intro__title,
+    .intro__lines,
+    .intro__line {
+      grid-area: auto;
+    }
+
+    .intro__lines {
+      grid-template: none;
+      gap: var(--spacing-lg);
+    }
+
+    .intro__slot,
+    .intro__ch,
+    .intro__w {
+      opacity: 1;
+      animation: none;
+      transition: none;
+    }
+
+    .intro__line {
+      visibility: visible;
+    }
+
+    .intro__hint {
+      display: none;
+    }
+
+    /* 문장이 모두 펼쳐져 있다. 인트로를 걷을 수 있게 건너뛰기를 화면 아래에 붙여 둔다 */
+    .intro__stage {
+      padding-bottom: calc(var(--spacing-xl) * 2);
+    }
+
+    .intro__skip {
+      display: block;
+      position: fixed;
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+</style>

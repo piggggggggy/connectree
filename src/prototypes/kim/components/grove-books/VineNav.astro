@@ -1,0 +1,735 @@
+---
+/**
+ * 덩굴 진행 내비(v15). choi/components/VineNav.astro 를 복사한 것이다(2026-12-02, choi 제작. 힉스필드 시안 18 「다크 모드 반딧불」).
+ * 복사한 까닭: choi의 스크립트는 v12의 스크롤 시간표를 숫자로 옮겨 적어 두었는데, v15는 시즌마다 머무는 길이와 항공뷰 구간이 달라서
+ * 그대로 쓰면 덩굴 진행이 어긋난다. 여기서는 장면이 내어 주는 시간표를 읽는 scripts/grove-books/vine-nav.ts 를 쓴다.
+ * choi가 원본을 고치면 이 파일의 마크업·스타일도 맞춰 옮긴다.
+ * 끝의 꽃 메뉴(choi의 VineBloom)는 v15에서 뺐다: 꽃잎이 하던 일(처음으로, 숲으로 돌아가기)은 책 격자 화면에서도 남아 있는 바로 가기 단추가 하고,
+ * 연락처는 오른쪽 위 메뉴의 Contact에 있다.
+ *
+ * 덩굴 진행 내비(힉스필드 시안 18 「다크 모드 반딧불」). 움직임과 그리기는 scripts/grove-books/vine-nav.ts가 맡는다.
+ *
+ * 숲 입구 → 시즌 1~10 → 위에서 본 숲 → 함께 읽은 책을 아래에서 위로 놓고, 스크롤한 만큼 덩굴이 감겨 오른다.
+ * 숲 장면은 밝은 곳도 어두운 곳도 있어서, 내비는 밤빛 띠 위에 올려 어느 화면에서든 같은 대비로 읽히게 했다.
+ * 색은 토큰(--color-*)만 섞어서 만든다(AGENTS.md: 색 코드를 직접 쓰지 않는다).
+ * 끝까지 오르면 띠 자체가 달라진다: 띠가 조금 더 어두워지고 덩굴이 아래에서 위로 네온관처럼 켜지며(시안 53),
+ * 마우스가 다가가면 마우스 높이에서 띠 양쪽 테두리가 함께 밝아진다(시안 57을 띠 가운데 기준 좌우 대칭으로, 터치에서는 없다). 네온이 다 켜지면 띠 둘레에 빛무리가 번져 천천히 숨 쉰다(시안 59).
+ * 씨앗에서는 반딧불이 떠올라 띠 둘레를 난다(시안 43).
+ * 띠 밖으로 넘쳐 자라던 잎(시안 48)은 뺐다.
+ */
+
+const points = [
+  '숲 입구',
+  ...Array.from({ length: 10 }, (_, i) => `시즌 ${i + 1}`),
+  // 마지막 나무를 지나 카메라가 올라가 숲 전체를 내려다보는 자리(kim의 「숲으로 보기」 버튼이 가는 곳)
+  '위에서 본 숲',
+  '함께 읽은 책',
+];
+---
+
+<nav class="vn" data-vine-nav aria-label="페이지 흐름">
+  <div class="vn__rail" data-vn-rail>
+    <svg class="vn__layer" data-vn-back aria-hidden="true" focusable="false"></svg>
+    <div class="vn__grow" data-vn-grow aria-hidden="true">
+      <div class="vn__grow-in" data-vn-grow-in>
+        <svg class="vn__layer" data-vn-vine focusable="false"></svg>
+      </div>
+    </div>
+    <!-- 다 찼을 때 켜지는 네온 덩굴(시안 53). 덩굴과 같은 두 겹 상자라 아래에서 위로 켜진다 -->
+    <div class="vn__neon" aria-hidden="true">
+      <div class="vn__neon-in">
+        <svg class="vn__layer" data-vn-neon focusable="false"></svg>
+      </div>
+    </div>
+    <!-- 다 찼을 때 띠 둘레에 번져 숨 쉬는 빛무리(시안 59). 띠 뒤에 깔린다 -->
+    <span class="vn__aura" aria-hidden="true"></span>
+    <!-- 마우스 높이의 양쪽 테두리 빛(시안 57). spill은 띠 뒤로 번지는 빛, spot은 테두리 고리 안에서만 보이는 밝은 점.
+         마우스 쪽과 맞은편(띠 가운데 기준 좌우 대칭)에 하나씩 둔다 -->
+    <span class="vn__spill" data-vn-spill aria-hidden="true"></span>
+    <span class="vn__spill" data-vn-spill aria-hidden="true"></span>
+    <div class="vn__edge" data-vn-edge aria-hidden="true">
+      <span class="vn__spot" data-vn-spot></span>
+      <span class="vn__spot" data-vn-spot></span>
+    </div>
+    <div class="vn__halo" data-vn-halo aria-hidden="true"></div>
+    <svg class="vn__layer" data-vn-front aria-hidden="true" focusable="false"></svg>
+    <div class="vn__tip" data-vn-tip aria-hidden="true">
+      <svg viewBox="-8 -12 16 16" focusable="false"><path d="M0 0C0-4 3-5 3.4-7.6 3.7-9.8 1.4-10.6.4-9.2-.4-8 .8-6.9 1.7-7.6" /></svg>
+    </div>
+    <!-- 다 찼을 때 씨앗에서 떠올라 띠 둘레를 나는 반딧불(시안 43). 마우스가 다가가면 그쪽으로 모인다 -->
+    <div class="vn__flies" data-vn-flies aria-hidden="true"></div>
+    <ol class="vn__list">
+      {
+        points.map((label, k) => (
+          <li>
+            <button type="button" class="vn__btn" data-vn-k={k} aria-label={label}>
+              <span class="vn__tag" aria-hidden="true">{label}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</nav>
+
+<script>
+  import { mountVineNav } from '../../scripts/grove-books/vine-nav';
+
+  const root = document.querySelector<HTMLElement>('[data-vine-nav]');
+  if (root) mountVineNav(root);
+</script>
+
+<style is:global>
+  /* 지점·덩굴은 스크립트가 그려서 범위 지정 스타일이 닿지 않는다. 그래서 전역으로 두고 이름을 vn으로 묶는다 */
+  .vn {
+    /* 밤빛 띠, 빛나는 덩굴, 반딧불 크림색. 모두 토큰을 섞어 만든다 */
+    --vn-night: color-mix(in oklab, var(--color-ink) 80%, var(--color-leaf));
+    --vn-band: color-mix(in oklab, var(--vn-night) 82%, transparent);
+    --vn-vine: color-mix(in oklch, var(--color-leaf) 52%, var(--color-paper));
+    --vn-light: var(--color-paper);
+    --vn-dim: color-mix(in oklab, var(--color-paper) 40%, transparent);
+    --vn-w: 30px;
+    --vn-btn: 28px;
+
+    position: fixed;
+    z-index: 5; /* 책 격자(#lib, z-index 2) 위, 인트로(.gate, 100) 아래 */
+    top: 50%;
+    /* v15: 오른쪽 위 메뉴 버튼(과 좁은 화면의 바로 가기)의 가운데 선에 띠의 가운데를 맞춘다. 기준선은 books.css의 --edge·--quick */
+    right: calc(var(--edge) + (var(--quick) - var(--vn-w)) / 2);
+    transform: translateY(-50%);
+    pointer-events: none;
+    transition: opacity 0.4s ease-out;
+  }
+
+  /* 로딩과 인트로를 읽는 동안에는 숨긴다. 스크립트가 처음 그리기 전에도 숨긴다 */
+  :is(html[data-intro='loading'], html[data-intro='playing']) .vn,
+  .vn:not([data-ready]) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .vn__rail {
+    position: relative;
+    width: var(--vn-w);
+    height: clamp(260px, 62vh, 540px);
+    border-radius: var(--rounded-full);
+    background: var(--vn-band);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-paper) 10%, transparent),
+      0 2px 14px color-mix(in oklab, var(--color-ink) 35%, transparent);
+  }
+
+  /* 다 찼을 때 띠를 조금 더 어둡게 해서 네온 덩굴이 또렷하게 보이게 한다. 띠의 다른 겹보다 먼저 그려져 맨 아래에 깔린다 */
+  .vn__rail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--vn-night);
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+  }
+
+  .vn[data-done] .vn__rail::before {
+    opacity: 0.6;
+  }
+
+  .vn__layer {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+
+  /* 덩굴을 아래에서부터 드러내는 두 겹. 바깥이 내려간 만큼 안쪽이 올라간다(transform만 바뀐다) */
+  .vn__grow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    will-change: transform;
+  }
+
+  .vn__grow-in {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  .vn__guide {
+    stroke: var(--vn-dim);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+
+  .vn__ground {
+    fill: none;
+    stroke: var(--vn-dim);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+
+  .vn__vine,
+  .vn__vine-glow {
+    fill: none;
+    stroke: var(--vn-vine);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .vn__vine {
+    stroke-width: 1.8;
+  }
+
+  /* 빛 번짐은 filter 대신 넓고 옅은 획 하나로 낸다 */
+  .vn__vine-glow {
+    stroke-width: 6;
+    opacity: 0.22;
+  }
+
+  /* ---------- 다 찼을 때: 네온 덩굴 (시안 53) ----------
+     덩굴과 같은 길에 번짐·빛·심 세 획을 겹쳐 네온관처럼 보이게 한다(빛 번짐에 filter를 쓰지 않는다).
+     켜질 때는 덩굴처럼 바깥 상자를 내리고 안쪽을 올려 아래에서 위로 드러내고, 그동안 한두 번 깜박여 형광등이 들어오는 느낌을 준다 */
+  .vn__neon,
+  .vn__neon-in {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.25s ease-in;
+  }
+
+  .vn__neon {
+    overflow: hidden;
+    transform: translateY(100%);
+  }
+
+  .vn__neon-in {
+    transform: translateY(-100%);
+  }
+
+  .vn[data-done] .vn__neon,
+  .vn[data-done] .vn__neon-in {
+    transform: none;
+    transition: transform 1.1s cubic-bezier(0.3, 0.6, 0.2, 1) 0.15s;
+  }
+
+  .vn[data-done] [data-vn-neon] {
+    animation: vn-neon-on 1.3s linear 0.15s both;
+  }
+
+  @keyframes vn-neon-on {
+    0% {
+      opacity: 0.2;
+    }
+    12% {
+      opacity: 1;
+    }
+    18% {
+      opacity: 0.35;
+    }
+    26% {
+      opacity: 1;
+    }
+    32% {
+      opacity: 0.6;
+    }
+    40%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  .vn__neon-bloom,
+  .vn__neon-glow,
+  .vn__neon-core {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .vn__neon-bloom {
+    stroke: var(--vn-vine);
+    stroke-width: 9;
+    opacity: 0.16;
+  }
+
+  .vn__neon-glow {
+    stroke: var(--vn-vine);
+    stroke-width: 4;
+    opacity: 0.55;
+  }
+
+  .vn__neon-core {
+    stroke: var(--vn-light);
+    stroke-width: 1.3;
+  }
+
+  /* ---------- 다 찼을 때: 띠 둘레의 숨 쉬는 빛무리 (시안 59) ----------
+     띠와 같은 알약 모양에 넓은 그림자 빛을 두르고, 띠 배경 뒤에 깔아 바깥으로 번지는 부분만 보이게 한다.
+     그림자는 한 번만 그리고, 움직이는 것은 opacity와 transform뿐이다(살짝 부풀었다 가라앉는다).
+     네온 덩굴이 다 켜질 즈음(0.9초 뒤) 피어나고, 그다음부터 숨 쉰다.
+     끝 화면(책 격자)은 밝은 종이색이라 밝은 빛만으로는 묻힌다. 안쪽은 밝은 덩굴색, 바깥은 짙은 잎색으로 번지게 했다 */
+  .vn__aura {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      0 0 10px 2px color-mix(in oklab, var(--vn-vine) 75%, transparent),
+      0 0 20px 5px color-mix(in oklab, var(--color-leaf) 40%, transparent); /* v15: 바깥 빛을 34px 10px에서 줄였다. 띠 왼쪽으로 너무 멀리 번져 옆의 책과 글을 물들였다 */
+    opacity: 0;
+  }
+
+  .vn[data-done] .vn__aura {
+    animation:
+      vn-aura-in 0.9s ease-out 0.9s both,
+      vn-aura-breathe 3.6s ease-in-out 1.8s infinite alternate;
+  }
+
+  @keyframes vn-aura-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9, 0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes vn-aura-breathe {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0.4;
+      transform: scale(1.12, 1.015);
+    }
+  }
+
+  /* ---------- 다 찼을 때: 마우스 높이의 양쪽 테두리 빛 (시안 57, 띠 가운데 기준 좌우 대칭) ----------
+     edge는 띠 테두리 모양의 가는 고리로 가려(가림막은 스크립트가 띠 크기에 맞춰 만든다) 그 안의 빛 점(spot)이 테두리에만 보인다.
+     spill은 같은 자리에서 띠 뒤로 번지는 옅은 빛이다. 둘 다 transform으로 옮기고 opacity로 세기를 바꾼다(vine-nav.ts의 lightEdge) */
+  .vn__edge {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask: var(--vn-ring) 0 0 / 100% 100% no-repeat;
+    mask: var(--vn-ring) 0 0 / 100% 100% no-repeat;
+  }
+
+  .vn__spot,
+  .vn__spill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: var(--rounded-full);
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      transform 0.18s ease-out,
+      opacity 0.35s ease-out;
+  }
+
+  .vn__spot {
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    background: radial-gradient(closest-side, var(--vn-light) 0 40%, var(--vn-vine) 72%, transparent);
+  }
+
+  /* 띠의 배경보다 뒤에 깐다(.vn이 쌓임 맥락이라 -1이 띠 뒤, 페이지 위다).
+     끝 화면(책 격자)은 밝은 종이색이라 밝은 빛은 묻힌다. 반딧불 빛무리처럼 짙은 잎색으로 번지게 한다 */
+  .vn__spill {
+    z-index: -1;
+    width: 110px;
+    height: 110px;
+    margin: -55px 0 0 -55px;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--color-leaf) 38%, transparent), transparent);
+  }
+
+  .vn__leaf {
+    fill: var(--vn-vine);
+  }
+
+  /* 지점 */
+  .vn__node > * {
+    transition: opacity 0.35s ease-out;
+  }
+
+  .vn__disc {
+    fill: var(--vn-night);
+    stroke: var(--vn-dim);
+    stroke-width: 1;
+  }
+
+  .vn__lit {
+    fill: var(--vn-light);
+    opacity: 0;
+  }
+
+  .vn__seed {
+    fill: none;
+    stroke: var(--vn-dim);
+    stroke-width: 1;
+  }
+
+  .vn__core {
+    fill: var(--vn-night);
+    opacity: 0;
+  }
+
+  .vn__sprout,
+  .vn__crown {
+    opacity: 0;
+  }
+
+  .vn__stem {
+    fill: none;
+    stroke: var(--color-leaf);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+  }
+
+  .vn__sprout-leaves {
+    fill: var(--color-leaf);
+  }
+
+  .vn__node[data-state='now'] .vn__lit,
+  .vn__node[data-state='now'] .vn__core,
+  .vn__node[data-state='now'] .vn__crown,
+  .vn__node[data-state='past'] .vn__sprout {
+    opacity: 1;
+  }
+
+  .vn__node[data-state='past'] .vn__lit {
+    opacity: 0.9;
+  }
+
+  .vn__node:is([data-state='now'], [data-state='past']) .vn__seed {
+    opacity: 0;
+  }
+
+  /* 지금 지점의 반딧불 빛. 지점이 바뀌면 미끄러져 옮겨 가고, 그 자리에서 천천히 숨 쉰다 */
+  .vn__halo {
+    position: absolute;
+    left: -17px;
+    top: -17px;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--rounded-full);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--vn-light) 75%, transparent), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.4s ease-out;
+  }
+
+  .vn[data-has-now] .vn__halo {
+    opacity: 1;
+    animation: vn-breathe 2.6s ease-in-out infinite;
+  }
+
+  @keyframes vn-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  /* 자라는 끝: 초록 빛 한 점과 앞으로 뻗은 덩굴손 */
+  .vn__tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .vn__tip::before {
+    content: '';
+    position: absolute;
+    left: -9px;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--rounded-full);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--vn-vine) 85%, transparent), transparent);
+  }
+
+  .vn__tip svg {
+    position: absolute;
+    left: -8px;
+    top: -12px;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+  }
+
+  .vn__tip path {
+    fill: none;
+    stroke: var(--vn-vine);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+
+  /* ---------- 다 찼을 때: 띠 둘레를 나는 반딧불 (시안 43) ----------
+     겹마다 한 가지 움직임만 맡는다. 겹쳐 두어야 서로의 transform을 덮어쓰지 않는다.
+     pull = 마우스 쪽으로 끌림(스크립트), lift = 씨앗에서 제자리로 떠오름(전환), wander = 제자리 둘레를 맴돎(애니메이션), dot = 깜박임 */
+  .vn__flies {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .vn__ff {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .vn__ff-pull,
+  .vn__ff-lift,
+  .vn__ff-wander {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  /* 마우스를 천천히 따라가게, 끌림 값이 바뀔 때마다 늦게 따라붙는 전환을 둔다 */
+  .vn__ff-pull {
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .vn__ff-lift {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) scale(0.3);
+    transition:
+      transform 0.3s ease-in,
+      opacity 0.2s ease-in;
+  }
+
+  .vn[data-done] .vn__ff-lift {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d),
+      opacity 0.4s ease-out var(--d);
+  }
+
+  .vn[data-done] .vn__ff-wander {
+    animation: var(--k) var(--t) ease-in-out var(--d) infinite alternate;
+  }
+
+  /* 밝은 종이 위에서도 보이게, 크림색 심 둘레에 밝은 초록 → 짙은 잎색 순으로 빛무리를 두른다.
+     밝은 빛만 두르면 끝 화면(책 격자)의 종이색에 묻힌다 */
+  .vn__ff-dot {
+    position: absolute;
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--rounded-full);
+    background: radial-gradient(
+      closest-side,
+      var(--vn-light) 0 20%,
+      var(--vn-vine) 36%,
+      color-mix(in oklab, var(--color-leaf) 40%, transparent) 62%,
+      transparent
+    );
+  }
+
+  .vn[data-done] .vn__ff-dot {
+    animation: vn-ff-blink var(--b) ease-in-out infinite;
+  }
+
+  @keyframes vn-ff-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes vn-ff-a {
+    0% {
+      transform: translate(0, 0);
+    }
+    35% {
+      transform: translate(6px, -9px);
+    }
+    70% {
+      transform: translate(-5px, -3px);
+    }
+    100% {
+      transform: translate(3px, 8px);
+    }
+  }
+
+  @keyframes vn-ff-b {
+    0% {
+      transform: translate(0, 0);
+    }
+    30% {
+      transform: translate(-7px, 5px);
+    }
+    65% {
+      transform: translate(-2px, -8px);
+    }
+    100% {
+      transform: translate(6px, -2px);
+    }
+  }
+
+  @keyframes vn-ff-c {
+    0% {
+      transform: translate(0, 0);
+    }
+    40% {
+      transform: translate(4px, 7px);
+    }
+    75% {
+      transform: translate(-6px, 2px);
+    }
+    100% {
+      transform: translate(-2px, -9px);
+    }
+  }
+
+  /* 누르는 자리. 그림 위에 투명한 버튼을 지점마다 올린다 */
+  .vn__list {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vn__btn {
+    position: absolute;
+    left: 50%;
+    width: var(--vn-btn);
+    height: var(--vn-btn);
+    margin: calc(var(--vn-btn) / -2) 0 0 calc(var(--vn-btn) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounded-full);
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vn__btn:focus-visible {
+    outline: 2px solid var(--vn-light);
+    outline-offset: 1px;
+  }
+
+  /* 이름표: 가리키거나 키보드로 오면 왼쪽에 뜬다 */
+  .vn__tag {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + var(--spacing-sm));
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--rounded-full);
+    background: var(--vn-band);
+    color: var(--vn-light);
+    font: 500 13px/1.3 var(--sans, system-ui, sans-serif);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(4px, -50%);
+    pointer-events: none;
+    transition:
+      opacity 0.18s ease-out,
+      transform 0.18s ease-out;
+  }
+
+  .vn__btn:is(:hover, :focus-visible) .vn__tag {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  /* 좁은 화면: 띠를 가늘고 짧게. kim의 시즌 점과 같은 기준(가로:세로 4:5보다 좁을 때) */
+  @media (max-aspect-ratio: 4/5) {
+    /* kim의 바로 가기 버튼(#jump)이 여기서는 오른쪽 위로 올라온다(top: 50% - 228px, 44px 두 개, 사이 6px).
+       가운데에 두면 띠가 그 버튼을 덮어서, 버튼이 끝나는 자리(50% - 134px)보다 8px 아래에서 띠를 시작한다 */
+    .vn {
+      --vn-w: 24px;
+      --vn-btn: 24px;
+      top: calc(50% - 126px);
+      right: calc(var(--edge) + (var(--quick) - var(--vn-w)) / 2);
+      transform: none;
+    }
+
+    .vn__rail {
+      height: min(420px, calc(50vh + 40px));
+    }
+  }
+
+  /* 움직임 줄이기: 옮겨 가는 전환과 숨쉬기를 끈다. 진행 표시는 그대로 스크롤을 따른다 */
+  @media (prefers-reduced-motion: reduce) {
+    .vn,
+    .vn__halo,
+    .vn__node > *,
+    .vn__tag {
+      transition: none;
+    }
+
+    .vn[data-has-now] .vn__halo {
+      animation: none;
+    }
+
+    /* 빛무리는 숨 쉬지 않고 옅게 켜진 채로 머문다 */
+    .vn__aura {
+      transition: opacity 0.4s ease-out;
+    }
+
+    .vn[data-done] .vn__aura {
+      opacity: 0.8;
+      animation: none;
+    }
+
+    /* 네온 덩굴은 아래에서 위로 드러나거나 깜박이지 않고 옅게 켜지기만 한다 */
+    .vn__neon,
+    .vn__neon-in {
+      transform: none;
+      transition: none;
+    }
+
+    [data-vn-neon] {
+      opacity: 0;
+      transition: opacity 0.4s ease-out;
+    }
+
+    .vn[data-done] [data-vn-neon] {
+      opacity: 1;
+      animation: none;
+    }
+
+    /* 다 찼을 때의 반딧불은 날아오르지 않고 제자리에 바로 나타난다(마우스 끌림과 테두리 빛은 스크립트가 끈다) */
+    .vn__ff-lift {
+      transition: opacity 0.2s ease-out !important;
+    }
+
+    .vn[data-done] .vn__ff-lift {
+      transform: none;
+    }
+
+    .vn__ff-lift {
+      transform: none;
+    }
+
+    .vn[data-done] .vn__ff-wander,
+    .vn[data-done] .vn__ff-dot {
+      animation: none;
+    }
+  }
+</style>

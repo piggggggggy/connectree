@@ -1,0 +1,79 @@
+---
+// v15 책만 남긴 숲: v14(인트로와 숲과 책)에서 시즌 카드와 열매를 걷어 내고 책만 잎 사이에 놓았다.
+// 펼친 책은 왼쪽에 제목과 주제, 오른쪽에 이야기 보따리를 두고 같은 시즌 안에서 넘긴다. 오른쪽 위 메뉴의 Contact·License는 위에서 내려와 화면을 덮는 종이다.
+// 글꼴은 Pretendard 하나다(park의 작업을 옮김). 명조·고딕·손글씨를 부르던 Google Fonts 링크는 뺐고, 변수는 books.css에서 덮어쓴다.
+// v12·v14의 장면을 고치지 않으려고 장면과 책 UI를 grove-books/ 로 복사해 고쳤다. 책 목록(library.js)과 인트로는 그대로 함께 쓴다.
+// 오른쪽의 덩굴 진행 내비는 choi의 것이다(components/grove-books/VineNav.astro 머리 주석).
+// v14와 같은 이유로 Base 레이아웃을 쓰지 않고, 문서를 화면 높이의 60%에서 시작한다(baseVh).
+// 인트로는 park이 고친 대로 받는다: 문장은 park의 것을 불러 쓰고(넷으로 줄었다), Skip은 아래 가운데, 로딩 동안 이름표와 소개 줄에 밝기가 지나간다.
+// IntroGate는 v13·v14와 함께 쓰므로 이 셋은 속성으로 켠다(주지 않으면 전과 같다).
+// 숲의 모습도 park이 다듬은 것을 받았다: 시즌 나무의 배색과 줄기 결, 배경 나무와 풀밭 바닥, 날리는 잎, 위에서 본 숲의 윤곽선과 세로 화면 구도.
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '../../styles/tokens.css';
+import './styles/grove-library/forest.css';
+import './styles/grove-books/books.css';
+import GroveBooks from './components/grove-books/GroveBooks.astro';
+import TopMenu from './components/grove-books/TopMenu.astro';
+import VineNav from './components/grove-books/VineNav.astro';
+import IntroGate from './components/intro/IntroGate.astro';
+import { introCopy as parkIntro } from '../park/content/intro-copy';
+
+// 출품 페이지(src/pages/index.astro)가 이 파일을 그대로 불러 쓴다. 그때는 제목과 소개 글을 넘겨받는다(주지 않으면 프로토타입의 제목이다)
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title = '프로토타입 v15 — 책만 남긴 숲', description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#F6F3EC">
+<title>{title}</title>
+{description && <meta name="description" content={description} />}
+<meta property="og:title" content={title}>
+{description && <meta property="og:description" content={description} />}
+<meta property="og:type" content="website">
+</head>
+<body>
+<IntroGate source="grove-library" baseVh={60} messages={parkIntro.messages} skip="center" wave />
+<GroveBooks />
+<VineNav />
+<TopMenu />
+
+<script>
+  // 3D 장면(three.js 포함)은 따로 내려받는다. 로딩 화면과 인트로가 먼저 뜨고, 장면은 그동안 준비된다(인트로가 window.__ready를 기다린다)
+  import('./scenes/grove-books/index.js');
+</script>
+</body>
+</html>
+
+<style is:global>
+  /* 문서의 스크롤 막대를 감춘다(스크롤은 그대로 된다).
+     인트로 동안에는 문서 스크롤이 잠겨 막대가 없다가, 인트로가 끝나 잠금이 풀리는 순간 막대가 생기면서 화면 폭이 그만큼 줄어든다.
+     그러면 숲 화면과 오른쪽 위 메뉴·덩굴 내비가 한꺼번에 옆으로 밀려, 첫 장면이 덜컥 움직인다(시즌마다의 걸림 턱이 스크롤을 잠갔다 풀 때도 같다).
+     어디까지 왔는지는 오른쪽의 덩굴 내비가 보여 준다 */
+  html {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* v12의 첫 화면(종이색 바탕에 Connectree 글자가 뚫려 숲이 비치는 장면)은 인트로와 겹치므로 감춘다(v14와 같다).
+     장면이 display를 직접 되돌려 놓기 때문에 !important로 덮는다 */
+  #intro,
+  #introSub {
+    display: none !important;
+  }
+
+  /* 오른쪽의 시즌 점은 choi의 덩굴 내비가 대신한다. 버튼은 남겨 둔다: 덩굴 내비의 지점을 누르면 이 버튼을 대신 눌러 시즌으로 간다 */
+  #dots {
+    display: none !important;
+  }
+</style>

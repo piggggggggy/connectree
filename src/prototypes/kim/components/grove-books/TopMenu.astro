@@ -1,0 +1,727 @@
+---
+/**
+ * 오른쪽 위의 메뉴와, 항목을 고르면 위에서 아래로 내려와 화면을 덮는 종이(v15).
+ *
+ * 넓은 화면(721px부터): 햄버거 버튼 없이 항목(Contact, License)을 꺼내 놓는다. 자리가 넉넉한데 한 번 더 누르게 할 까닭이 없다.
+ *   종이가 열리면 항목은 왼쪽으로 한 칸 비켜서 그대로 남고(누르면 종이의 내용만 바뀐다), 비킨 자리에 [✕]가 나온다.
+ * 좁은 화면: 버튼 하나만 둔다. 같은 버튼이 닫기를 겸한다.
+ *   [〓] 닫힘 → [✕] 아래에 항목이 상자 하나로 떨어진다 → 항목을 고르면 종이가 내려온다 → [✕]로 걷는다
+ * 종이 안의 왼쪽 위에 있던 항목 전환 줄은 뺐다: 넓은 화면에서는 오른쪽 위의 항목과 같은 것이 두 번 보였다.
+ * 주소는 바뀌지 않는다. 페이지를 새로 만들지 않는 까닭: 출품 규칙상 페이지는 한 장이어야 한다(AGENTS.md).
+ * <dialog>의 showModal()은 쓰지 않는다. 맨 위 층으로 올라가서 메뉴 버튼이 그 밑에 깔리기 때문이다.
+ * 대신 화면에 붙은 판을 쓰고, 열려 있는 동안 뒤의 화면에 inert를 건다(scripts/grove-books/menu.js).
+ * 내용은 content/licenses.ts 와 park의 content/contact.ts 에 있다.
+ *
+ * Contact 덮개는 park이 만든 것이다(park/components/grove-books/TopMenu.astro). 글과 그림은 복사하지 않고 park 폴더의 것을 불러 쓰고,
+ * 마크업과 CSS(.ct__*)만 이 파일로 옮겼다. 글이나 그림을 고치려면 park에게 말한다.
+ * About은 뺐다: 모임 소개와 만든 사람은 Contact에 있고, 나머지는 숲 화면의 문장과 겹쳤다.
+ */
+import { Image } from 'astro:assets';
+import teamPhoto from '../../../park/assets/contact/team.png';
+import faceLeaf from '../../../park/assets/contact/leaf.png';
+import faceRed from '../../../park/assets/contact/red.png';
+import faceSamuel from '../../../park/assets/contact/samuel.png';
+import { contact } from '../../../park/content/contact';
+import { licenseGroups, licenseIntro } from '../../content/licenses';
+
+const items = [
+  { id: 'contact', label: 'Contact' },
+  { id: 'license', label: 'License' },
+];
+const faces = { leaf: faceLeaf, red: faceRed, samuel: faceSamuel };
+---
+
+<div class="tm" data-menu>
+  <button type="button" class="tm__btn" data-menu-toggle aria-expanded="false" aria-controls="tm-list" aria-label="메뉴 열기">
+    <span class="tm__ico" aria-hidden="true"><i></i><i></i></span>
+  </button>
+  <ul class="tm__list" id="tm-list" data-menu-list inert>
+    {items.map((it, i) => <li style={`--i:${i}`}><button type="button" data-sheet-open={it.id}>{it.label}</button></li>)}
+  </ul>
+</div>
+
+<div class="sheet" data-sheet role="dialog" aria-modal="true" aria-label="안내" hidden>
+  <div class="sheet__scrim" data-sheet-scrim></div>
+  <!-- 막(clip)은 위에서 내려오고 종이(paper)는 그 안에서 반대로 움직인다: 내용은 제자리에 있고 위에서부터 드러난다 -->
+  <div class="sheet__clip" data-sheet-clip>
+    <div class="sheet__paper" data-sheet-paper>
+      <div class="sheet__scroll" data-sheet-scroll>
+        <div class="sheet__fade" aria-hidden="true"></div>
+
+        <section class="sheet__body" data-sheet-panel="contact" hidden>
+          <h2 class="sheet__title sheet__in" tabindex="-1">Contact</h2>
+          <p class="sheet__lead sheet__in">{contact.lead}</p>
+
+          <figure class="ct__photo sheet__in">
+            <Image src={teamPhoto} alt={contact.club.photoAlt} widths={[640, 960, 1600]} sizes="(max-width: 1008px) calc(100vw - 32px), 960px" loading="lazy" />
+          </figure>
+
+          <section class="sheet__group ct__club sheet__in">
+            <div class="sheet__text">
+              <h3 class="ct__name">{contact.club.name}</h3>
+              {contact.club.body.map((p) => <p>{p}</p>)}
+              <a class="ct__link" href={contact.club.link.url} target="_blank" rel="noopener noreferrer">
+                {contact.club.link.label}
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+                <span class="ct__sr">(새 창)</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="sheet__group sheet__in">
+            <h3 class="sheet__head">{contact.makers.title}</h3>
+            <ul class="ct__list">
+              {contact.makers.list.map((m) => (
+                <li class="ct__item">
+                  <div class="ct__face">
+                    <Image src={faces[m.face]} alt="" width={300} loading="lazy" />
+                  </div>
+                  <div class="ct__who">{m.name}</div>
+                  <div class="ct__mail">{m.email ? <a href={`mailto:${m.email}`}>{m.email}</a> : <span class="ct__soon">메일 준비 중</span>}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </section>
+
+        <section class="sheet__body" data-sheet-panel="license" hidden>
+          <h2 class="sheet__title sheet__in" tabindex="-1">License</h2>
+          <p class="sheet__lead sheet__in">{licenseIntro}</p>
+          {
+            licenseGroups.map((group) => (
+              <section class="sheet__group sheet__in">
+                <h3 class="sheet__head">{group.title}</h3>
+                <ul class="lic__list">
+                  {group.items.map((item) => (
+                    <li class="lic__item">
+                      <div class="lic__name">
+                        {item.url ? (
+                          <a href={item.url} target="_blank" rel="noopener noreferrer">
+                            {item.name}
+                          </a>
+                        ) : (
+                          item.name
+                        )}
+                      </div>
+                      <div class="lic__use">
+                        {item.use}
+                        {item.pending && <span class="lic__pending">확인 중 · {item.pending}</span>}
+                      </div>
+                      <div class="lic__kind">{item.license}</div>
+                    </li>
+                  ))}
+                </ul>
+                {group.note && <p class="lic__note">{group.note}</p>}
+              </section>
+            ))
+          }
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* 색과 글꼴은 forest.css의 변수를 쓴다. 테두리는 쓰지 않고 여백과 바탕으로 나눈다(포커스 표시만 예외).
+     층: 인트로 상자(.gate) 100 < 종이 120 < 메뉴 130 */
+
+  /* ---------- 메뉴 버튼과 항목 ---------- */
+  .tm {
+    position: fixed;
+    z-index: 130;
+    top: var(--top); /* books.css의 기준선 */
+    right: var(--edge);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    pointer-events: none; /* 접혀 있을 때 항목이 놓일 빈 자리가 뒤의 화면을 가로막지 않게 한다. 버튼과 펼친 항목만 누를 수 있다 */
+    transition: opacity 0.25s;
+  }
+  /* 로딩과 인트로를 읽는 동안에는 감춘다. 처음 들어온 사람이 메뉴보다 인트로를 먼저 보게 한다(덩굴 내비도 같은 때에 숨는다) */
+  :global(html:is([data-intro='loading'], [data-intro='playing'])) .tm {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* 책이 펼쳐진 동안에는 감춘다 (그 자리에 책 덮기 단추가 온다) */
+  :global(body:has(#book[open])) .tm {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tm__btn {
+    display: grid;
+    place-items: center;
+    width: var(--quick);
+    height: var(--quick);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    /* 밤빛 판(books.css의 --night-*): 바로 아래의 덩굴 내비와 같은 바탕·같은 그림자라 한 벌로 보인다 */
+    background: var(--night-band);
+    color: var(--glow);
+    cursor: pointer;
+    box-shadow: var(--night-shadow);
+    pointer-events: auto;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 가리킬 때의 바탕은 마우스에서만 쓴다. 손가락으로 누르면 가리킴 상태가 뗀 뒤에도 남아서, 버튼에 짙은 얼룩이 생긴 것처럼 보였다 */
+  @media (hover: hover) {
+    .tm__btn:hover {
+      background: var(--night);
+    }
+    .tm[data-covered] .tm__btn:hover {
+      background: rgba(43, 42, 37, 0.14);
+    }
+  }
+  .tm__btn:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 2px;
+  }
+  /* 종이가 열려 있을 때는 밝은 종이 위에 놓이므로 옅은 바탕에 짙은 ✕로 바꾼다 */
+  .tm[data-covered] .tm__btn {
+    background: rgba(43, 42, 37, 0.08);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .tm[data-covered] .tm__btn:focus-visible {
+    outline-color: var(--ink);
+  }
+  /* 두 줄(〓)이 가운데로 모여 ✕가 된다 */
+  .tm__ico {
+    position: relative;
+    width: 18px;
+    height: 18px;
+  }
+  .tm__ico i {
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .tm__ico i:first-child {
+    transform: translateY(-3.5px);
+  }
+  .tm__ico i:last-child {
+    transform: translateY(3.5px);
+  }
+  .tm:is([data-open], [data-covered]) .tm__ico i:first-child {
+    transform: rotate(45deg);
+  }
+  .tm:is([data-open], [data-covered]) .tm__ico i:last-child {
+    transform: rotate(-45deg);
+  }
+
+  /* 항목은 버튼 아래에 상자 하나로 떨어진다. 오른쪽 끝이 버튼과 같은 선이다. 버튼은 상자 밖에 그대로 있고 ✕로만 바뀐다 */
+  .tm__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-sizing: border-box;
+    width: 104px; /* 가장 긴 항목(License, Contact)에 여유를 조금 둔 폭. 숲을 덜 가리되 누르기에 좁지 않게 */
+    margin: 0;
+    padding: 5px;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--night-band);
+    box-shadow: var(--night-shadow);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.18s,
+      transform 0.18s;
+  }
+  .tm[data-open] .tm__list {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition:
+      opacity 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  /* 상자가 내려온 뒤 그 안의 줄이 하나씩 뜬다 */
+  .tm__list li {
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .tm[data-open] .tm__list li {
+    opacity: 1;
+    transition: opacity 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(60ms + var(--i) * 50ms);
+  }
+  /* 항목은 상자 안의 줄이다. 따로 상자를 두지 않고, 가리킬 때만 옅은 바탕이 깔린다. 폭이 같아 글자의 왼쪽 끝이 맞는다 */
+  .tm__list button {
+    display: block;
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--glow);
+    font: 600 13.5px/1 var(--sans);
+    letter-spacing: 0.03em;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .tm__list button:hover {
+      background: var(--glow-faint);
+    }
+  }
+  .tm__list button:active {
+    background: var(--glow-faint);
+  }
+  .tm__list button:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: -2px;
+  }
+  /* ---------- 넓은 화면: 버튼 없이 항목을 꺼내 놓는다 ---------- */
+  @media (min-width: 721px) {
+    /* 버튼은 종이가 열려 있을 때만 닫기(✕)로 나온다. 자리를 차지하지 않게 오른쪽 위에 겹쳐 둔다.
+       종이 위에서만 보이므로 모양은 늘 종이 위의 것(옅은 바탕, 짙은 ✕)이고, 바뀌는 것은 보이고 숨는 것뿐이다.
+       닫을 때 밤빛 햄버거로 바뀌면서 사라지면 종이 위에 짙은 얼룩이 잠깐 번쩍인다 */
+    .tm__btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: rgba(43, 42, 37, 0.08);
+      color: var(--ink);
+      box-shadow: none;
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity 0.2s,
+        visibility 0s 0.2s,
+        background-color 0.15s;
+    }
+    @media (hover: hover) {
+      .tm__btn:hover {
+        background: rgba(43, 42, 37, 0.14);
+      }
+    }
+    .tm__btn:focus-visible {
+      outline-color: var(--ink);
+    }
+    .tm__ico i:first-child {
+      transform: rotate(45deg);
+    }
+    .tm__ico i:last-child {
+      transform: rotate(-45deg);
+    }
+    .tm[data-covered] .tm__btn {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    /* 항목은 가로 한 줄. 높이가 버튼(--quick)과 같아 덩굴 내비·바로 가기와 같은 기준선에 선다.
+       밤빛 바탕은 ::before에 따로 두고 투명도로만 켜고 끈다: 종이가 열리고 닫힐 때 바탕이 뚝 생기거나 없어지지 않는다 */
+    .tm__list {
+      position: relative;
+      isolation: isolate;
+      flex-direction: row;
+      align-items: center;
+      width: auto;
+      height: var(--quick);
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    .tm__list::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--night-band);
+      box-shadow: var(--night-shadow);
+      transition: opacity 0.25s;
+    }
+    .tm[data-covered] .tm__list::before {
+      opacity: 0;
+    }
+    .tm__list li,
+    .tm[data-open] .tm__list li {
+      opacity: 1;
+      transition: none;
+    }
+    .tm__list button {
+      width: auto;
+      height: calc(var(--quick) - 10px);
+      padding: 0 12px;
+      text-align: center;
+      transition:
+        background-color 0.15s,
+        color 0.15s;
+    }
+    /* 종이가 열리면 ✕가 놓일 만큼 왼쪽으로 비키고, 밝은 종이 위이므로 바탕을 걷고 짙은 글자로 바꾼다. 지금 보고 있는 항목에는 밑줄.
+       닫을 때는 종이가 걷히는 동안 제자리로 돌아온다(menu.js가 걷히기 시작할 때 data-covered를 뗀다) */
+    .tm[data-covered] .tm__list {
+      transform: translateX(calc(-1 * (var(--quick) + 6px)));
+    }
+    .tm[data-covered] .tm__list button {
+      color: var(--ink2);
+    }
+    .tm[data-covered] .tm__list button[aria-current='page'] {
+      color: var(--ink);
+      text-decoration: underline 2px;
+      text-underline-offset: 7px;
+    }
+    .tm[data-covered] .tm__list button:is(:hover, :active) {
+      background: rgba(43, 42, 37, 0.08);
+      color: var(--ink);
+    }
+    .tm[data-covered] .tm__list button:focus-visible {
+      outline-color: var(--ink);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tm__btn,
+    .tm__list,
+    .tm__list::before,
+    .tm[data-open] .tm__list,
+    .tm__list li,
+    .tm[data-open] .tm__list li,
+    .tm__ico i {
+      transition: none;
+    }
+  }
+
+  /* ---------- 종이 ---------- */
+  .sheet {
+    position: fixed;
+    z-index: 120;
+    inset: 0;
+    overflow: hidden;
+    color: var(--ink);
+  }
+  .sheet[hidden] {
+    display: none;
+  }
+  .sheet__scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(31, 59, 45, 0.5);
+    opacity: 0;
+  }
+  /* 처음 자리는 화면 위쪽 밖. 움직임은 menu.js가 transform으로 준다 */
+  .sheet__clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform: translateY(-100%);
+    box-shadow: 0 12px 40px rgba(20, 40, 30, 0.28);
+    will-change: transform;
+  }
+  .sheet__paper {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    transform: translateY(100%);
+    will-change: transform;
+  }
+  .sheet__scroll {
+    height: 100%;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(43, 42, 37, 0.22) transparent;
+  }
+  /* 맨 위의 옅어지는 띠: 내용을 올렸을 때 오른쪽 위의 메뉴(✕와 항목) 밑으로 글이 그대로 비치지 않게 종이색으로 덮는다.
+     높이가 0인 줄을 위에 붙여 두고 띠는 그 아래로 겹쳐 그린다. 자리를 차지하지 않으므로 제목이 그만큼 위에서 시작한다 */
+  .sheet__fade {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 0;
+    pointer-events: none;
+  }
+  .sheet__fade::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--top) + var(--quick) + 16px);
+    background: linear-gradient(var(--paper) 72%, rgba(251, 240, 220, 0));
+  }
+
+  .sheet__body {
+    width: min(100% - 2 * clamp(16px, 4vw, 48px), 960px);
+    margin: 0 auto;
+    /* 위 여백 = 메뉴가 시작하는 높이(--top) + 전과 같은 여백. 항목 전환 줄(68px)이 있던 자리만큼 제목이 올라왔다 */
+    padding: calc(var(--top) + clamp(24px, 6vh, 72px)) 0 clamp(56px, 12vh, 120px);
+  }
+  .sheet__body[hidden] {
+    display: none;
+  }
+  .sheet__title {
+    margin: 0;
+    font: 700 clamp(56px, 13vw, 148px) / 0.95 var(--serif);
+    letter-spacing: -0.03em;
+    color: #2c5a43;
+  }
+  .sheet__title:focus-visible {
+    outline: 0;
+  }
+  .sheet__lead {
+    max-width: 34em;
+    margin: clamp(20px, 4vh, 40px) 0 0;
+    font: 400 clamp(16px, 1.5vw, 19px) / 1.7 var(--serif);
+    text-wrap: pretty;
+    word-break: keep-all;
+  }
+  .sheet__group {
+    margin-top: clamp(40px, 8vh, 80px);
+  }
+  .sheet__head {
+    margin: 0 0 16px;
+    font: 600 13px/1.4 var(--sans);
+    letter-spacing: 0.08em;
+    color: var(--ink2);
+  }
+
+  /* 본문 글 덩어리: 읽기 좋은 줄 길이로 묶는다 */
+  .sheet__text {
+    max-width: 38em;
+  }
+  .sheet__text p {
+    margin: 0;
+    font: 400 16px/1.8 var(--sans);
+    text-wrap: pretty;
+    word-break: keep-all;
+  }
+  .sheet__text p + p {
+    margin-top: 8px;
+  }
+
+  /* License: 한 줄에 이름 · 쓰임 · 라이선스. 줄 사이는 선 대신 옅은 바탕으로 나눈다 */
+  .lic__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lic__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.2fr);
+    gap: 4px 24px;
+    align-items: baseline;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: rgba(43, 42, 37, 0.04);
+    font: 400 15px/1.6 var(--sans);
+  }
+  .lic__name {
+    font-weight: 600;
+  }
+  .lic__name a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(43, 42, 37, 0.28);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+  }
+  .lic__name a:hover {
+    text-decoration-color: currentColor;
+  }
+  .lic__name a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .lic__use {
+    color: var(--ink2);
+    word-break: keep-all;
+  }
+  .lic__pending {
+    display: block;
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--human);
+  }
+  .lic__kind {
+    font-size: 14px;
+    word-break: keep-all;
+  }
+  .lic__note {
+    max-width: 44em;
+    margin: 16px 0 0;
+    font: 400 14px/1.7 var(--sans);
+    color: var(--ink2);
+    word-break: keep-all;
+  }
+  /* Contact: 모임 그림과 소개, 바로 가기, 그리고 만든 사람마다 캐릭터 카드 한 장 */
+  .ct__photo {
+    margin: clamp(32px, 6vh, 56px) 0 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgba(43, 42, 37, 0.08);
+  }
+  /* 원본은 4:3이다. 넓은 화면에서는 천장과 책상을 조금 잘라 사람들이 가운데 오게 한다 */
+  .ct__photo :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+  .ct__club {
+    margin-top: clamp(28px, 5vh, 48px);
+  }
+  .sheet__text .ct__name {
+    margin: 0 0 8px;
+    font: 700 clamp(22px, 2.4vw, 28px) / 1.3 var(--sans);
+    letter-spacing: -0.01em;
+  }
+  .ct__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    margin-top: 24px;
+    padding: 0 20px 0 22px;
+    border-radius: 999px;
+    background: #2c5a43;
+    color: var(--paper);
+    font: 600 15px/1 var(--sans);
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  .ct__link:hover {
+    background: var(--ink);
+  }
+  .ct__link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .ct__link svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ct__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ct__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ct__item {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    gap: 2px;
+    padding: 0 20px 20px;
+    border-radius: 16px;
+    background: rgba(43, 42, 37, 0.05);
+    font: 400 15px/1.6 var(--sans);
+    overflow: hidden;
+  }
+  /* 캐릭터 그림은 바깥 배경을 투명하게 따 둔 PNG다(얼굴과 옷의 흰색은 남아 있다). 카드 바닥에 붙여 세운다 */
+  .ct__face {
+    margin: 0 -20px 14px;
+    padding: 20px 12px 0;
+  }
+  .ct__face :global(img) {
+    display: block;
+    width: min(100%, 240px);
+    height: auto;
+    margin: 0 auto;
+  }
+  .ct__who {
+    font: 700 20px/1.4 var(--sans);
+  }
+  .ct__mail {
+    overflow-wrap: anywhere;
+  }
+  .ct__mail a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(43, 42, 37, 0.28);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+  }
+  .ct__mail a:hover {
+    text-decoration-color: currentColor;
+  }
+  .ct__mail a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .ct__soon {
+    color: var(--ink2);
+  }
+  @media (max-width: 720px) {
+    .lic__item,
+    .ct__item {
+      grid-template-columns: 1fr;
+    }
+    /* 좁은 화면: 카드를 세로로 쌓고, 그림은 왼쪽에 작게 둔다 */
+    .ct__list {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .ct__item {
+      grid-template-columns: 104px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: center;
+      column-gap: 16px;
+      padding: 0 16px 0 0;
+    }
+    .ct__face {
+      grid-row: 1 / 3;
+      margin: 0;
+      padding: 12px 0 0 8px;
+      align-self: end;
+    }
+    .ct__who {
+      align-self: end;
+    }
+    .ct__mail {
+      align-self: start;
+      padding-bottom: 4px;
+    }
+    .ct__photo :global(img) {
+      aspect-ratio: 4 / 3;
+      object-position: 50% 50%;
+    }
+    .lic__item {
+      padding: 14px;
+    }
+    .lic__kind {
+      margin-top: 4px;
+      font-size: 13.5px;
+    }
+  }
+</style>
+
+<script>
+  import { mountMenu } from '../../scripts/grove-books/menu.js';
+  mountMenu();
+</script>
