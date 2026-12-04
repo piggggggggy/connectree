@@ -40,12 +40,14 @@ const TEMPLATE = `
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tf = (x, y, rx = 0, ry = 0, s = 1) => `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scale(${s.toFixed(4)})`;
 const turned = deg => `translateZ(1px) rotateY(${deg}deg)`;
+// 바닥 그림자의 너비: 덮인 책은 한 쪽(1), 넓은 화면에서 펼친 책은 두 쪽(2). 책등 반대쪽(오른쪽 변)을 기준으로 왼쪽으로 넓어진다
+const under = k => `translateZ(-2px) scaleX(${k})`;
 
 // onTurn(book) = 다른 책으로 넘겼을 때 부른다. 그 책의 출발 자리를 돌려주면 덮을 때 그리로 돌아간다(나무에서 꺼낸 책일 때)
 export function createBookView({ dialog, library, reduce, onOpen, onClose, onTurn }) {
   dialog.innerHTML = TEMPLATE;
   const $ = q => dialog.querySelector(q);
-  const scrim = $('.bk-scrim'), bk = $('.bk'), right = $('.bk__right'), shade = $('.bk__shade');
+  const scrim = $('.bk-scrim'), bk = $('.bk'), shadow = $('.bk__shadow'), right = $('.bk__right'), shade = $('.bk__shade');
   const ghost = $('.bk-ghost'), ghostImg = $('.bk-ghost img');      // 책을 바꿀 때 빠져나가는 책(덮인 표지). 책은 하나(.bk)뿐이라, 나가는 책과 들어오는 책을 함께 보이려면 한 장이 더 있어야 한다
   const cover = $('.bk__cover'), front = $('.bk__front img'), inner = $('.bk__inner');
   const prev = $('.bk-btn--prev'), next = $('.bk-btn--next'), count = $('.bk-count'), chrome = [prev, next, count, $('.bk-btn--close')];
@@ -97,10 +99,12 @@ export function createBookView({ dialog, library, reduce, onOpen, onClose, onTur
   const far = r => Math.abs(r.x - innerWidth / 2) + Math.abs(r.y - innerHeight / 2) > 4 || Math.abs(r.w - w) > 4;
 
   const wait = ms => new Promise(res => setTimeout(res, ms));
+  const frame = () => new Promise(res => { requestAnimationFrame(res); setTimeout(res, 60); });      // 다음 프레임까지. 탭이 가려져 프레임이 오지 않아도 멈춰 있지 않게 시간으로도 푼다
   const coverReady = b => Promise.race([library.cover(b).ready, wait(300)]);
   function pose(open) {
     bk.style.transform = open ? T.open : T.closed;
     cover.style.transform = turned(open ? -180 : 0);
+    shadow.style.transform = under(open && wide ? 2 : 1);
     cover.style.opacity = open && !wide ? 0 : 1;
     shade.style.opacity = open ? 0.4 : 1;
   }
@@ -114,6 +118,7 @@ export function createBookView({ dialog, library, reduce, onOpen, onClose, onTur
       play(bk, [{ transform: T.closed }, { transform: T.open }], ms, CONFIG.ease.turn),
       play(cover, wide ? [{ transform: turned(0) }, { transform: turned(-180) }] : [{ transform: turned(0), opacity: 1 }, { opacity: 1, offset: 0.5 }, { transform: turned(-180), opacity: 0 }], ms, CONFIG.ease.turn),
       play(shade, [{ opacity: 1 }, { opacity: 0.4 }], ms),
+      wide && play(shadow, [{ transform: under(1) }, { transform: under(2) }], ms, CONFIG.ease.turn),
     ]);
   }
   function shut(ms) {
@@ -122,6 +127,7 @@ export function createBookView({ dialog, library, reduce, onOpen, onClose, onTur
       play(bk, [{ transform: T.open }, { transform: T.closed }], ms, CONFIG.ease.turn),
       play(cover, wide ? [{ transform: turned(-180) }, { transform: turned(0) }] : [{ transform: turned(-180), opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: turned(0), opacity: 1 }], ms, CONFIG.ease.turn),
       play(shade, [{ opacity: 0.4 }, { opacity: 1 }], ms),
+      wide && play(shadow, [{ transform: under(2) }, { transform: under(1) }], ms, CONFIG.ease.turn),
     ]);
   }
 
@@ -165,15 +171,26 @@ export function createBookView({ dialog, library, reduce, onOpen, onClose, onTur
   async function leave() {
     state = 'closing'; wantClose = false; queued = 0;
     const r = cur === first && src && src.rect ? src.rect() : null;      // 다른 책으로 넘긴 뒤에는 온 자리로 날아가지 않는다
+    const fly = !reduce && r && far(r);
     if (!reduce) {
       scrim.style.opacity = 0;
       const out = play(scrim, [{ opacity: 1 }, { opacity: 0 }], CONFIG.back);
-      if (r && far(r)) { bk.style.transform = fromRect(r); await play(bk, [{ transform: T.closed }, { transform: fromRect(r) }], CONFIG.back, CONFIG.ease.fly); }
+      if (fly) {
+        // 돌아갈 자리(격자의 칸)는 그림자가 없는 평평한 표지이고 가장자리 칸은 옅다(r.a). 날아가는 동안 그 모습에 맞춰 두어야 칸으로 바뀌는 순간이 튀지 않는다
+        const a = r.a == null ? 1 : r.a, to = fromRect(r), dim = a < 0.99;
+        bk.style.transform = to; shadow.style.opacity = 0; if (dim) bk.style.opacity = a;
+        play(shadow, [{ opacity: 1 }, { opacity: 0 }], CONFIG.back);
+        await play(bk, dim ? [{ transform: T.closed, opacity: 1 }, { transform: to, opacity: a }] : [{ transform: T.closed }, { transform: to }], CONFIG.back, CONFIG.ease.fly);
+      }
       else if (!r) { bk.style.opacity = 0; await play(bk, [{ opacity: 1 }, { opacity: 0 }], CONFIG.back); }
       else await out;
     }
     src && src.show && src.show();
-    dialog.close(); bk.style.opacity = ''; scrim.style.opacity = '';
+    /* 격자로 돌아간 책: 도착한 프레임에는 칸을 보이고 책을 감추기만 한다. 대화 상자 닫기(최상위 층 해제, :has() 다시 계산, 포커스 되돌리기)와
+       격자 다시 돌리기를 같은 프레임에 몰면 그 한 프레임이 길어져 덮는 끝에서 멈칫했다. 한 프레임씩 나눠서 한다 */
+    if (fly) { bk.style.opacity = 0; await frame(); }
+    dialog.close(); bk.style.opacity = ''; scrim.style.opacity = ''; shadow.style.opacity = '';
+    if (fly) await frame();
     state = 'closed';
     const s = src; src = cur = first = null;
     s && s.done && s.done(); onClose && onClose();

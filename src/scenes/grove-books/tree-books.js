@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 const CONFIG = {
-  size: { w: 0.122, h: 0.171, t: 0.02 },                    // 나무 로컬 단위 (나무 키 = 1)
+  size: { w: 0.122, t: 0.02 },                              // 나무 로컬 단위 (나무 키 = 1). 높이는 표지 비율(library.ratio)을 따른다
   /* 놓인 자세: 표지는 보는 쪽을 향하되 납작한 딱지처럼 보이지 않게 조금씩 다르게 놓는다
      face = 달린 쪽으로 벌어지는 정도(rad, 좌우 끝의 책 기준), lean = 뒤로 기댄 각, tilt = 달린 높이만큼 더 눕는 정도, yaw·roll = 책마다 삐뚤어지는 폭(rad) */
   rest: { face: 0.26, lean: 0.08, tilt: 0.22, yaw: 0.14, roll: 0.16 },
@@ -25,7 +25,7 @@ const rand = seed => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; re
 
 // material = 책 재질에 입힐 것. 잎 사이에 놓이므로 잎이 책을 얼마나 덮을지(깊이 여유)를 장면 쪽에서 넘겨받는다
 export function createTreeBooks({ cam, treeScale, reduce, library, material = m => m, openSize, onArrive }) {
-  const { w, h, t } = CONFIG.size, geo = new THREE.BoxGeometry(w, h, t);
+  const { w, t } = CONFIG.size, h = w * library.ratio, geo = new THREE.BoxGeometry(w, h, t);
   const list = [], pos = new THREE.Vector3(), v = new THREE.Vector3(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qo = new THREE.Quaternion();
   let opened = null;
 

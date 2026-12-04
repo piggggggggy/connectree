@@ -41,9 +41,9 @@ const faces = { leaf: faceLeaf, red: faceRed, samuel: faceSamuel };
 
 <div class="sheet" data-sheet role="dialog" aria-modal="true" aria-label="안내" hidden>
   <div class="sheet__scrim" data-sheet-scrim></div>
-  <!-- 막(clip)은 위에서 내려오고 종이(paper)는 그 안에서 반대로 움직인다: 내용은 제자리에 있고 위에서부터 드러난다 -->
-  <div class="sheet__clip" data-sheet-clip>
-    <div class="sheet__paper" data-sheet-paper>
+  <!-- 종이(paper)는 제자리에 있고 보이는 범위만 위에서 아래로 넓어진다. edge는 드러나는 선 아래의 그림자다(scripts/grove-books/menu.js) -->
+  <div class="sheet__edge" data-sheet-edge aria-hidden="true"></div>
+  <div class="sheet__paper" data-sheet-paper>
       <div class="sheet__scroll" data-sheet-scroll>
         <div class="sheet__fade" aria-hidden="true"></div>
 
@@ -115,7 +115,6 @@ const faces = { leaf: faceLeaf, red: faceRed, samuel: faceSamuel };
             ))
           }
         </section>
-      </div>
     </div>
   </div>
 </div>
@@ -415,21 +414,22 @@ const faces = { leaf: faceLeaf, red: faceRed, samuel: faceSamuel };
     background: rgba(31, 59, 45, 0.5);
     opacity: 0;
   }
-  /* 처음 자리는 화면 위쪽 밖. 움직임은 menu.js가 transform으로 준다 */
-  .sheet__clip {
+  /* 드러나는 선 아래의 그림자: 화면 크기의 빈 상자가 위쪽 밖에서 내려오고, 그 아래 변의 그림자만 보인다. 움직임은 menu.js가 transform으로 준다 */
+  .sheet__edge {
     position: absolute;
     inset: 0;
-    overflow: hidden;
     transform: translateY(-100%);
     box-shadow: 0 12px 40px rgba(20, 40, 30, 0.28);
+    pointer-events: none;
     will-change: transform;
   }
+  /* 종이는 움직이지 않는다. 처음에는 보이는 범위가 없고(다 걷힘), menu.js가 clip-path를 위에서 아래로 넓힌다.
+     종이를 화면 밖에서 들여오면 Safari가 내용을 다 그려 두지 않아 반쯤 잘린 채로 열렸다 */
   .sheet__paper {
     position: absolute;
     inset: 0;
     background: var(--paper);
-    transform: translateY(100%);
-    will-change: transform;
+    clip-path: inset(0 0 100% 0);
   }
   .sheet__scroll {
     height: 100%;

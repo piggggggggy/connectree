@@ -166,7 +166,7 @@ export function createBookGrid({ section, library, reduce, onPick }) {
     if (!c || !c.book || !live) return;
     vx = vy = 0; tx = ox; ty = oy;
     onPick(c.book, {
-      rect: () => ({ x: c.px + W / 2, y: c.py + H / 2, w: W * c.s, rx: c.rx, ry: c.ry }),
+      rect: () => ({ x: c.px + W / 2, y: c.py + H / 2, w: W * c.s, rx: c.rx, ry: c.ry, a: c.a }),      // a = 칸의 옅음. 덮인 책이 돌아올 때 이 옅음에 맞춰 온다
       hide: () => { c.held = true; c.off = true; c.el.style.visibility = 'hidden'; },
       show: () => { c.held = false; c.off = false; c.el.style.visibility = 'visible'; },
     });

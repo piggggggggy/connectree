@@ -1,7 +1,8 @@
 /* 책 목록: 나무 둘레의 책, 끝없는 격자, 펼친 책이 모두 여기서 책과 표지를 받는다.
    내용은 실제 모임 기록(content/grove-records.ts)이고, 표지는 public/covers 의 실제 책 표지다.
    표지는 책마다 캔버스 한 장으로 맞춰 그려 두고(크기가 제각각이라), 3D는 캔버스를, DOM은 그 캔버스로 만든 이미지 주소를 쓴다 */
-const COVER = { w: 300, h: 420 };
+// 비율은 실제 표지들의 가운데 값(가로:세로 ≈ 0.676)에 맞춘다. 300×420일 때는 거의 모든 표지가 그보다 길쭉해서 위아래 글자가 잘렸다
+const COVER = { w: 300, h: 444 };
 const INK = '#2B2A25', PAPER = '#F6E9C8';
 const TINTS = [0.34, 0.14, 0.5, 0.24];      // 같은 시즌의 네 권이 조금씩 다른 바탕색을 갖는다
 // 표지에 적는 글의 글꼴은 그 페이지의 --serif를 따른다. 이름을 여기 박아 두면 페이지의 글꼴을 바꿔도 표지만 옛 글꼴로 남는다
@@ -34,8 +35,10 @@ function wrap(x, text, maxW) {
 function drawCover(cv, book, img, mark) {
   const x = cv.getContext('2d'), { w, h } = COVER;
   x.fillStyle = book.tint; x.fillRect(0, 0, w, h);
-  if (img) {      // 실제 표지는 제목이 이미 있으므로 캔버스에 가득 채워 그린다
-    const k = Math.max(w / img.width, h / img.height), iw = img.width * k, ih = img.height * k;
+  if (img) {      // 실제 표지는 제목이 이미 있으므로 표지만 그린다. 잘리는 곳이 없게 통째로 넣는다
+    // 표지마다 비율이 조금씩 달라 1~3%의 여백이 남는다. 먼저 캔버스 가득 늘려 그려 두면 그 여백이 표지 가장자리의 색으로 채워진다
+    x.drawImage(img, 0, 0, w, h);
+    const k = Math.min(w / img.width, h / img.height), iw = img.width * k, ih = img.height * k;
     x.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
   } else {
     const top = 0;
