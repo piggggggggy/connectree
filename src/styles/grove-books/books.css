@@ -49,6 +49,14 @@
   #jump svg{width:16px;height:16px}
 }
 
+/* ---------- 숲으로 걸어 들어갈 때의 한 줄("서로의 이야기가 연결되는 공간") ----------
+   글자마다 따로 떠오르게 하려고 장면이 글자를 하나씩 상자로 쪼갠다. 그러면 외곽선(글자 크기의 0.2배, 바깥으로 0.1배)이 글자마다 따로 그려져서
+   뒤 글자의 외곽선이 앞 글자의 획을 덮었고, 글자가 서로 겹쳐 보였다. 외곽선이 나가는 만큼 자간을 벌린다.
+   자간은 글자 뒤에 붙으므로 줄 전체가 그 절반만큼 왼쪽으로 쏠린다. 앞에 같은 만큼을 두어 가운데를 맞춘다.
+   자간을 벌리면 줄이 길어져(22px에서 298px) 좁은 화면에서는 오른쪽 덩굴 내비에 닿는다. 그래서 화면 폭의 5.4%를 넘지 않게 글자를 줄인다.
+   407px보다 좁을 때만 줄어들고(360px에서 약 19px), 그보다 넓으면 원래 크기 그대로다. forest.css는 v12·v14도 쓰므로 여기서 덮어쓴다 */
+#c1 .big{letter-spacing:.1em;padding-left:.1em;font-size:min(5.4vw,clamp(22px,3.4vw,40px))}
+
 /* ---------- 위에서 본 숲: 위쪽의 안내 한 줄 ---------- */
 #c3{top:var(--top)}
 .aerial-hint{display:inline-flex;align-items:center;box-sizing:border-box;min-height:var(--quick);margin:0;max-width:min(100%,calc(100vw - 2 * (var(--rail) + 4px)));padding:8px 20px;border-radius:999px;background:var(--night-band);color:var(--glow);font:500 clamp(14px,1.4vw,16px)/1.5 var(--sans);text-wrap:balance;word-break:keep-all;box-shadow:0 2px 14px color-mix(in oklab,var(--color-ink) 30%,transparent)}
