@@ -24,35 +24,3 @@ Connect Everyone은 책을 읽고 모여 서로의 고민과 생각을 나누는
 |:---:|:---:|:---:|
 | **Leaf** | **Red** | **Samuel** |
 | [sykim10070@gmail.com](mailto:sykim10070@gmail.com) | [baw6114@gmail.com](mailto:baw6114@gmail.com) | [pyt4105@gmail.com](mailto:pyt4105@gmail.com) |
-
-## 실행
-
-Node.js 22.12 이상이 필요합니다.
-
-```bash
-npm install
-npm run dev      # http://localhost:4321
-npm run build    # dist/ 에 index.html 한 장
-npm run check    # 타입 검사
-```
-
-## 구조
-
-```
-src/
-  pages/index.astro       페이지 (라우트는 이것 하나)
-  grove-books.astro       화면 전체: 인트로, 숲, 메뉴, 덩굴 내비
-  components/             인트로, 숲 화면, 메뉴, 덩굴 내비
-  scenes/grove-books/     3D 숲 장면 (three.js)
-  scripts/                인트로, 펼친 책, 책 격자, 메뉴
-  content/                시즌 기록, 인트로 문장, Contact와 License 글
-  assets/                 시즌 나무 모델과 잎 그림, Contact 그림
-  data/seasons.ts         실제 모임 기록 (docs/seasons.md)
-  styles/                 색과 간격 토큰, 화면 스타일
-public/covers/            책 표지
-docs/                     시즌 기록, 외부 자료 출처
-```
-
-## 기술
-
-Astro(정적 빌드), TypeScript, three.js. 외부 자료의 출처와 라이선스는 [docs/credits.md](docs/credits.md)에 있습니다.
