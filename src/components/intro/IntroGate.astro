@@ -238,6 +238,7 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
 
   /* ── 제목과 로딩 ── */
   .intro__title {
+    --word-size: clamp(1.5rem, 0.6rem + 5.4vw, 3.5rem); /* CONNECTREE의 글자 크기. 이름표가 이 크기를 기준으로 폭을 맞춘다 */
     display: grid;
     justify-items: center;
     gap: var(--spacing-sm);
@@ -247,7 +248,7 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
 
   .intro__word {
     display: flex;
-    font-size: clamp(1.5rem, 0.6rem + 5.4vw, 3.5rem);
+    font-size: var(--word-size);
     font-weight: 800;
     line-height: 1;
   }
@@ -279,7 +280,24 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
     color: var(--soft);
   }
 
-  .intro__about {
+  /* 이름표(wave)의 폭을 CONNECTREE의 보이는 글자 폭에 맞추고, 글자를 같은 간격으로 펼친다.
+     CONNECTREE는 글자마다 0.92em 칸의 가운데에 놓여서, 첫 글자 C의 왼쪽에 0.138em, 끝 글자 E의 오른쪽에 0.214em이 빈다(Pretendard 800에서 잰 값).
+     그만큼 양옆을 들여야 두 줄의 왼쪽 끝과 오른쪽 끝이 맞는다.
+     앞에 .intro__title을 붙인 까닭: 위의 `.gate :is(h1, p) { margin: 0 }`이 클래스 하나짜리 규칙보다 우선해서 여백이 지워진다 */
+  .intro__title .intro__label:has(.intro__ch) {
+    justify-self: stretch;
+    margin-inline: calc(var(--word-size) * 0.138) calc(var(--word-size) * 0.214);
+    letter-spacing: 0;
+  }
+
+  .intro__title .intro__label:has(.intro__ch) > span[aria-hidden] {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* 소개 한 줄은 이름표와 한 덩어리로 붙지 않게 조금 더 띄운다 */
+  .intro__title .intro__about {
+    margin-top: var(--spacing-sm);
     font-size: var(--text-caption);
     color: var(--soft);
   }
