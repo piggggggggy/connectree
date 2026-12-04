@@ -383,7 +383,8 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
     opacity: 0;
   }
 
-  /* 아래를 가리키는 겹화살표. 위아래로 살짝 흔들려 내려 보라는 뜻을 전한다 */
+  /* 아래를 가리키는 겹화살표. 위아래로 살짝 흔들려 내려 보라는 뜻을 전한다.
+     흔들리는 범위를 8px 아래로 내려 두었다(4px~14px): 나무 밑동에 바짝 붙어 나무의 일부처럼 보였다. 자리는 그대로라 로딩 숫자는 움직이지 않는다 */
   .intro__arrow {
     display: block;
     width: 28px;
@@ -400,8 +401,8 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
   }
 
   @keyframes intro-bob {
-    0%, 100% { transform: translate3d(0, -4px, 0); opacity: 0.55; }
-    50% { transform: translate3d(0, 6px, 0); opacity: 1; }
+    0%, 100% { transform: translate3d(0, 4px, 0); opacity: 0.55; }
+    50% { transform: translate3d(0, 14px, 0); opacity: 1; }
   }
 
   .intro[data-state='ready'] .intro__percent {
