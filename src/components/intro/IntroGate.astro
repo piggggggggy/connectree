@@ -138,6 +138,10 @@ const span = 0.45 + lines.length + 0.25 + 0.6;
   :global(html:is([data-intro='loading'], [data-intro='playing']) body) {
     overflow: hidden;
     overscroll-behavior: none;
+    /* 그동안에는 문서의 바탕도 인트로와 같은 먹색으로 둔다.
+       휴대폰 Chrome은 처음 스크롤할 때 주소창을 접어 화면을 키우는데, 화면에 붙인 상자(인트로, 숲 무대)는 손가락을 뗄 때까지 커진 만큼을 채우지 못한다.
+       그 틈으로 문서의 바탕(숲의 하늘색, 베이지)이 비쳐서 어두운 인트로 아래에 밝은 띠가 따라왔다. 같은 색이면 틈이 있어도 보이지 않는다 */
+    background: var(--color-ink);
   }
 
   /* 화면에 붙은 스크롤 상자. 인트로는 이 안에서 스크롤되고, 다 옅어지면 뒤의 페이지가 드러난다.

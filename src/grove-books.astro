@@ -8,11 +8,13 @@
 // 인트로는 park이 고친 대로 받는다: 문장은 park의 것을 불러 쓰고(넷으로 줄었다), Skip은 아래 가운데, 로딩 동안 이름표와 소개 줄에 밝기가 지나간다.
 // IntroGate는 v13·v14와 함께 쓰므로 이 셋은 속성으로 켠다(주지 않으면 전과 같다).
 // 숲의 모습도 park이 다듬은 것을 받았다: 시즌 나무의 배색과 줄기 결, 배경 나무와 풀밭 바닥, 날리는 잎, 위에서 본 숲의 윤곽선과 세로 화면 구도.
+// 로딩이 끝나면 배경 음악이 작게 시작하고, 숲에 들어서면 점점 커진다. 왼쪽 위의 버튼(SoundToggle.astro)으로 켜고 끈다. 브라우저가 스크롤만으로는 소리를 틀어 주지 않아서, 그럴 때는 첫 손짓에 시작한다(scripts/grove-books/bgm.ts).
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles/tokens.css';
 import './styles/grove-library/forest.css';
 import './styles/grove-books/books.css';
 import GroveBooks from './components/grove-books/GroveBooks.astro';
+import SoundToggle from './components/grove-books/SoundToggle.astro';
 import TopMenu from './components/grove-books/TopMenu.astro';
 import VineNav from './components/grove-books/VineNav.astro';
 import IntroGate from './components/intro/IntroGate.astro';
@@ -44,6 +46,7 @@ const { title = '프로토타입 v15 — 책만 남긴 숲', description } = Ast
 <IntroGate source="grove-library" baseVh={60} messages={parkIntro.messages} skip="center" wave />
 <GroveBooks />
 <VineNav />
+<SoundToggle />
 <TopMenu />
 
 <script>

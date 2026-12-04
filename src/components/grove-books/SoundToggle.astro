@@ -1,0 +1,233 @@
+---
+// 배경 음악을 켜고 끄는 버튼(v15). 왼쪽 위, 오른쪽 위 메뉴 버튼(TopMenu.astro)과 좌우로 마주 보는 자리다.
+// 오른쪽 위는 메뉴, 오른쪽 가운데는 바로 가기와 덩굴 내비, 아래 가운데는 책 목록이 쓴다. 왼쪽 위는 모든 장면과 모든 폭에서 비어 있다
+// (가운데 놓이는 것들이 양쪽으로 --rail만큼 비켜 있다. books.css).
+// 재생 중에는 막대 넷이 물결처럼 오르내리고, 멈추면 물결이 가라앉고 그 자리에 음표가 나타난다.
+// 언제 틀고 멈추는지는 scripts/grove-books/bgm.ts가 정한다. 버튼은 그 상태(aria-pressed)를 보여 주기만 한다.
+// 음악은 로딩이 끝나면 작게 시작하므로 버튼도 인트로부터 보인다(메뉴와 덩굴 내비는 인트로 동안 숨는다). 소리가 나는 동안에는 언제든 끌 수 있어야 한다.
+---
+
+<button type="button" class="snd" data-sound aria-pressed="false" aria-label="배경 음악" title="음악 켜기">
+  <span class="snd__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <svg class="snd__still" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="17.5" r="3"></circle><path d="M12 17.5V4.5l6 3"></path></svg>
+  <!-- 브라우저가 재생을 막았을 때만 잠깐 보인다(bgm.ts가 data-hint를 붙인다). 버튼 안에 두어서 안내를 눌러도 음악이 켜진다 -->
+  <!-- 마우스를 쓰는 곳에서는 '클릭', 손가락으로 누르는 곳에서는 '탭'이라고 한다. 이 안내는 주로 휴대폰에서 뜬다 -->
+  <span class="snd__hint" aria-hidden="true"
+    ><span class="snd__by snd__by--mouse">클릭</span><span class="snd__by snd__by--touch">탭</span>해서 음악을 재생해 주세요 🎵</span
+  >
+</button>
+
+<script>
+  import { mountBgm } from '../../scripts/grove-books/bgm';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-sound]');
+  if (button) mountBgm(button);
+</script>
+
+<style>
+  /* 색과 크기는 books.css의 변수를 쓴다(메뉴 버튼과 한 벌: 같은 밤빛 판, 같은 그림자, 같은 모서리).
+     층은 메뉴와 같은 130이다. 인트로 상자(100) 위에 놓이고, Contact·License 종이(120)가 열려 있어도 그 위에서 끌 수 있다 */
+  .snd {
+    position: fixed;
+    z-index: 130;
+    top: var(--top);
+    /* 눕힌 휴대폰에서는 왼쪽에 카메라 구멍이 온다 */
+    left: max(var(--edge), env(safe-area-inset-left));
+    display: grid;
+    place-items: center;
+    width: var(--quick);
+    height: var(--quick);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--night-band);
+    color: var(--glow);
+    box-shadow: var(--night-shadow);
+    cursor: pointer;
+    transition:
+      opacity 0.25s,
+      background-color 0.15s,
+      color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 로딩 동안에는 감춘다. 음악은 로딩이 끝나야 시작하므로 그 전에는 켜고 끌 것이 없다 */
+  .snd:not([data-live]) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* 책이 펼쳐진 동안에는 감춘다. 펼친 책은 맨 위 층이라 그 위에 둘 수 없다(음악은 계속 흐른다) */
+  :global(body:has(#book[open])) .snd {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* 가리킬 때의 바탕은 마우스에서만 쓴다(메뉴 버튼과 같은 까닭: 손가락으로 누르면 얼룩처럼 남는다) */
+  @media (hover: hover) {
+    .snd:hover {
+      background: var(--night);
+    }
+  }
+  .snd:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 2px;
+  }
+  /* 종이가 열려 있을 때는 밝은 종이 위에 놓이므로, 메뉴의 ✕처럼 옅은 바탕에 짙은 색으로 바꾼다 */
+  :global(body:has([data-menu][data-covered])) .snd {
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  :global(body:has([data-menu][data-covered])) .snd:focus-visible {
+    outline-color: var(--ink);
+  }
+  @media (hover: hover) {
+    :global(body:has([data-menu][data-covered])) .snd:hover {
+      background: color-mix(in oklab, var(--ink) 14%, transparent);
+    }
+  }
+
+  /* ---------- 물결과 음표 ----------
+     두 겹을 같은 자리에 놓고 서로 바꾼다. 재생 중에는 물결, 멈추면 물결이 가라앉으며 옅어지고 그 자리에 음표가 나타난다.
+     움직이는 속성은 transform과 opacity뿐이다.
+     멈춤을 처음에는 일직선(가라앉은 물결)으로 그렸다. 그런데 선 하나만으로는 음악 버튼인 줄 알 수 없었다(빼기 기호나 빈 칸으로 읽혔다).
+     음표는 소리가 나지 않을 때에도 이 버튼이 음악을 켜는 것임을 알려 준다 */
+  .snd__bars,
+  .snd__still {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.35s,
+      transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .snd__bars {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 14px;
+  }
+  .snd__bars i {
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background: currentColor;
+    animation: snd-wave 1.15s ease-in-out infinite paused;
+  }
+  /* 막대마다 박자를 어긋나게 해서, 높낮이가 옆으로 흘러가는 물결로 보이게 한다 */
+  .snd__bars i:nth-child(1) {
+    animation-delay: -0.95s;
+  }
+  .snd__bars i:nth-child(2) {
+    animation-delay: -0.65s;
+  }
+  .snd__bars i:nth-child(3) {
+    animation-delay: -0.35s;
+  }
+  .snd__bars i:nth-child(4) {
+    animation-delay: -0.05s;
+  }
+  /* 음표: 다른 버튼의 아이콘(바로 가기, 책 넘기기)과 같은 선 그림이다. 재생 중에는 작게 물러나 있다 */
+  .snd__still {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  .snd[aria-pressed='true'] .snd__bars i {
+    animation-play-state: running;
+  }
+  .snd[aria-pressed='false'] .snd__bars {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+  .snd[aria-pressed='false'] .snd__still {
+    opacity: 0.9;
+    transform: none;
+  }
+  @keyframes snd-wave {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  /* ---------- 재생이 막혔을 때의 안내 ----------
+     버튼 오른쪽에 붙는 한 줄. 버튼과 같은 밤빛 판이라 인트로의 어두운 바탕과 숲 위 어디서든 읽힌다 */
+  .snd__hint {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 8px);
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: var(--night-band);
+    color: var(--glow);
+    box-shadow: var(--night-shadow);
+    font: 600 13px/1 var(--sans);
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-6px, -50%);
+    transition:
+      opacity 0.35s,
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      visibility 0s 0.35s;
+  }
+  .snd__by--touch {
+    display: none;
+  }
+  @media (hover: none) {
+    .snd__by--mouse {
+      display: none;
+    }
+    .snd__by--touch {
+      display: inline;
+    }
+  }
+  /* 버튼을 가리키는 꼬리. 안내가 버튼에서 나온 말풍선으로 보여서, 무엇을 누르라는 것인지 바로 읽힌다.
+     판이 비쳐 보이는 색이라 판과 겹치면 그 자리만 짙어진다. 그래서 판 바깥(버튼과의 틈)에 세모로 잘라 붙인다 */
+  .snd__hint::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: 6px;
+    height: 10px;
+    background: var(--night-band);
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    transform: translateY(-50%);
+  }
+  .snd[data-hint] .snd__hint {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+    transition-delay: 0s;
+  }
+
+  /* 움직임 줄이기: 물결을 돌리지 않는다. 재생 중은 높이가 다른 막대, 멈춤은 음표로 보인다 */
+  @media (prefers-reduced-motion: reduce) {
+    .snd,
+    .snd__bars,
+    .snd__still,
+    .snd__hint {
+      transition: none;
+    }
+    .snd__bars i {
+      animation: none;
+    }
+    .snd__bars i:nth-child(1) {
+      transform: scaleY(0.5);
+    }
+    .snd__bars i:nth-child(3) {
+      transform: scaleY(0.7);
+    }
+    .snd__bars i:nth-child(4) {
+      transform: scaleY(0.4);
+    }
+  }
+</style>

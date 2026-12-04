@@ -22,7 +22,7 @@ export interface LicenseGroup {
 }
 
 export const licenseIntro =
-  'Connectree는 Connect Everyone 독서 모임의 기록으로 만든 랜딩 페이지입니다. 이 화면에 쓰인 글꼴·코드·이미지의 출처와 라이선스를 밝힙니다.';
+  'Connectree는 Connect Everyone 독서 모임의 기록으로 만든 랜딩 페이지입니다. 이 화면에 쓰인 글꼴·코드·이미지·음악의 출처와 라이선스를 밝힙니다.';
 
 export const licenseGroups: LicenseGroup[] = [
   {
@@ -42,7 +42,7 @@ export const licenseGroups: LicenseGroup[] = [
     ],
   },
   {
-    title: '이미지와 기록',
+    title: '이미지·음악과 기록',
     note: '책 표지와 책 제목의 권리는 각 저작권자에게 있습니다. 문제가 되는 자료가 있으면 알려 주세요. 바로 내리겠습니다.',
     items: [
       {
@@ -57,6 +57,7 @@ export const licenseGroups: LicenseGroup[] = [
         license: 'Claude와 Higgsfield로 생성',
       },
       { name: '첫 화면 항공뷰', use: '출품 페이지 첫 화면의 숲 사진풍 이미지', license: 'OpenAI ImageGen으로 만든 AI 생성 이미지' },
+      { name: '배경 음악 「자라는 나무」', use: '숲에 들어서면 흐르는 음악', license: 'Higgsfield로 만든 AI 생성 음악' },
       { name: '모임 기록', use: '시즌 이름, 모임 날짜, 책마다의 주제와 이야기 보따리', license: 'Connect Everyone 독서 모임의 발제문을 다듬어 쓴 글' },
     ],
   },
